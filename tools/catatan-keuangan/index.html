@@ -78,7 +78,7 @@
       .month-nav{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
       .month-nav button{border:0;background:transparent;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
       .month-nav button:hover{background:var(--surface-2);color:var(--ink)}
-      .month-nav .m-label{font-weight:700;font-size:14px;min-width:118px;text-align:center}
+      .month-nav .m-label{font-weight:700;font-size:14px;min-width:212px;text-align:center;white-space:nowrap}
       .btn-add{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:0 18px;height:42px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:7px;box-shadow:var(--shadow)}
       .btn-add:hover{background:var(--brand-dark)}
 
@@ -300,18 +300,18 @@
       .device-shell[data-device="mobile"] .topbar{gap:8px 6px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
       .device-shell[data-device="mobile"] .topbar>div:first-child{flex:1 1 100%;min-width:0}
       .device-shell[data-device="mobile"] .topbar h1{font-size:21px}
-      .device-shell[data-device="mobile"] .month-nav{margin-left:0;flex:0 0 auto;justify-content:flex-start;padding:2px;gap:1px;flex-wrap:nowrap}
-      .device-shell[data-device="mobile"] .month-nav button{width:24px;height:28px;min-height:28px;flex:0 0 24px}
-      .device-shell[data-device="mobile"] .month-nav button svg{width:15px;height:15px}
-      .device-shell[data-device="mobile"] .month-nav .m-label{min-width:0;flex:0 0 auto;font-size:12.5px;white-space:nowrap;padding:0 3px}
+      .device-shell[data-device="mobile"] .month-nav{margin-left:0;flex:0 1 auto;min-width:0;justify-content:flex-start;padding:2px;gap:1px;flex-wrap:nowrap}
+      .device-shell[data-device="mobile"] .month-nav button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
+      .device-shell[data-device="mobile"] .month-nav button svg{width:14px;height:14px}
+      .device-shell[data-device="mobile"] .month-nav .m-label{min-width:0;flex:0 1 auto;font-size:11px;letter-spacing:-.02em;white-space:nowrap;padding:0 2px}
       .device-shell[data-device="mobile"] .m-long{display:none}
       .device-shell[data-device="mobile"] .m-short{display:inline}
-      .device-shell[data-device="mobile"] .tx-icon-filters{gap:4px;flex:0 0 auto;flex-wrap:nowrap;margin-left:auto}
+      .device-shell[data-device="mobile"] .tx-icon-filters{gap:3px;flex:0 0 auto;flex-wrap:nowrap;margin-left:auto}
       .device-shell[data-device="mobile"] .iseg{padding:2px;gap:1px;flex-wrap:nowrap}
-      .device-shell[data-device="mobile"] .iseg button{width:24px;height:28px;min-height:28px;flex:0 0 24px}
-      .device-shell[data-device="mobile"] .iseg button svg{width:15px;height:15px}
+      .device-shell[data-device="mobile"] .iseg button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
+      .device-shell[data-device="mobile"] .iseg button svg{width:14px;height:14px}
       .device-shell[data-device="tablet"] .iseg button{width:31px}
-      .device-shell[data-device="tablet"] .month-nav .m-label{min-width:100px}
+      .device-shell[data-device="tablet"] .month-nav .m-label{min-width:196px}
       .device-shell[data-device="mobile"] .balance-card{gap:12px;padding:18px 16px}
       .device-shell[data-device="mobile"] .balance-card .big{font-size:29px}
       .device-shell[data-device="mobile"] .balance-mini{gap:14px;flex-wrap:wrap}
@@ -393,10 +393,10 @@
           <div>
             <h1 id="pageTitle">Transaksi</h1>
           </div>
-          <div class="month-nav" role="group" aria-label="Pilih bulan">
-            <button id="prevMonth" aria-label="Bulan sebelumnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
-            <div class="m-label num" id="monthLabel"><span class="m-long">November 2026</span><span class="m-short">Nov 2026</span></div>
-            <button id="nextMonth" aria-label="Bulan berikutnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+          <div class="month-nav" role="group" aria-label="Pilih hari">
+            <button id="prevDay" aria-label="Hari sebelumnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <div class="m-label num" id="dayLabel">—</div>
+            <button id="nextDay" aria-label="Hari berikutnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <div class="tx-icon-filters" id="txIconFilters">
             <div class="iseg" role="tablist" aria-label="Periode transaksi">
@@ -853,7 +853,11 @@
       /* ================= HELPERS ================= */
       var MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
       var DAYS = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
-      var cur = {y:2026, m:10}; /* November 2026 */
+      /* Hari terpilih pada pemilih harian — saat web dibuka otomatis hari ini.
+         cur (bulan tampilan Beranda/Laporan) selalu mengikuti bulan hari ini. */
+      var _todayInit = new Date();
+      var txDayISO = _todayInit.getFullYear() + "-" + (_todayInit.getMonth()+1<10?"0":"") + (_todayInit.getMonth()+1) + "-" + (_todayInit.getDate()<10?"0":"") + _todayInit.getDate();
+      var cur = {y:_todayInit.getFullYear(), m:_todayInit.getMonth()};
       var activeView = "transaksi";
       var txFilter = "all", debtFilter = "all";
       var txPeriod = "harian"; /* default: hari ini */
@@ -1062,30 +1066,35 @@
       }
 
       /* ================= RENDER: TRANSAKSI ================= */
-      /* Hari acuan periode: tanggal transaksi terakhir di bulan yang sedang
-         ditampilkan (di data ini = "hari ini"). Harian = hari itu saja,
-         Mingguan = Senin–Minggu yang memuat hari itu, Bulanan = sebulan penuh. */
+      /* Hari acuan periode = hari terpilih pada pemilih harian di atas.
+         Harian = hari itu saja, Mingguan = Senin–Minggu yang memuat hari itu,
+         Bulanan = bulan yang memuat hari itu. */
       function txAnchorISO(){
-        var list = monthTxs(cur.y, cur.m), mx = "";
-        list.forEach(function(t){ if (t.date > mx) mx = t.date; });
-        if (mx) return mx;
-        return monthKey(cur.y, cur.m) + "-" + pad(new Date(cur.y, cur.m+1, 0).getDate());
+        return txDayISO;
+      }
+      function setTxDay(iso){
+        txDayISO = iso;
+        var d = new Date(iso + "T00:00:00");
+        cur = {y:d.getFullYear(), m:d.getMonth()};
       }
       function txPeriodRange(){
-        if (txPeriod === "bulanan")
-          return {from: monthKey(cur.y, cur.m) + "-01", to: monthKey(cur.y, cur.m) + "-31", label: MONTHS[cur.m] + " " + cur.y};
-        var a = txAnchorISO(), d = new Date(a + "T00:00:00");
+        var a = txDayISO, d = new Date(a + "T00:00:00");
         if (txPeriod === "harian")
           return {from: a, to: a, label: fmtDate(a)};
-        var s = dAdd(d, -((d.getDay() + 6) % 7)); /* Senin minggu berjalan */
-        var e = dAdd(s, 6);
-        return {from: dISO(s), to: dISO(e), label: fmtRange(s, e)};
+        if (txPeriod === "mingguan"){
+          var s = dAdd(d, -((d.getDay() + 6) % 7)); /* Senin minggu berjalan */
+          var e = dAdd(s, 6);
+          return {from: dISO(s), to: dISO(e), label: fmtRange(s, e)};
+        }
+        var ms = new Date(d.getFullYear(), d.getMonth(), 1);
+        var me = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+        return {from: dISO(ms), to: dISO(me), label: MONTHS[d.getMonth()] + " " + d.getFullYear()};
       }
       function renderTxList(){
         var q = (document.getElementById("txSearch").value || "").toLowerCase();
         var range = txPeriodRange();
         document.getElementById("txPeriodLabel").textContent = range.label;
-        var list = monthTxs(cur.y, cur.m).filter(function(t){
+        var list = TRANSACTIONS.filter(function(t){
           if (t.date < range.from || t.date > range.to) return false;
           if (txFilter!=="all" && t.type!==txFilter) return false;
           if (q && (t.note+" "+CATS[t.cat].name).toLowerCase().indexOf(q)===-1) return false;
@@ -1101,7 +1110,7 @@
         list.forEach(function(t){
           if (t.date !== lastDay){
             lastDay = t.date;
-            var ds = sums(monthTxs(cur.y,cur.m).filter(function(x){ return x.date===t.date; }));
+            var ds = sums(TRANSACTIONS.filter(function(x){ return x.date===t.date; }));
             html += '<div class="day-head"><span>'+fmtDate(t.date)+'</span><span class="num">'+(ds.in? "+"+rpShort(ds.in)+" ":"")+(ds.out? "−"+rpShort(ds.out):"")+'</span></div>';
           }
           html += txRow(t);
@@ -1300,16 +1309,18 @@
       }
 
       function renderAll(){
-        document.getElementById("monthLabel").innerHTML = '<span class="m-long">' + MONTHS[cur.m] + " " + cur.y + '</span><span class="m-short">' + MONTHS[cur.m].slice(0,3) + " " + cur.y + '</span>';
+        document.getElementById("dayLabel").textContent = fmtDate(txDayISO);
         renderDashboard(); renderTxList(); renderDebts(); renderReport(); renderWallets(); renderSync();
       }
 
-      /* ================= MONTH NAV ================= */
-      document.getElementById("prevMonth").addEventListener("click", function(){
-        cur.m--; if (cur.m<0){ cur.m=11; cur.y--; } renderAll();
+      /* ================= DAY NAV (pemilih harian) ================= */
+      document.getElementById("prevDay").addEventListener("click", function(){
+        setTxDay(dISO(dAdd(new Date(txDayISO + "T00:00:00"), -1)));
+        renderAll();
       });
-      document.getElementById("nextMonth").addEventListener("click", function(){
-        cur.m++; if (cur.m>11){ cur.m=0; cur.y++; } renderAll();
+      document.getElementById("nextDay").addEventListener("click", function(){
+        setTxDay(dISO(dAdd(new Date(txDayISO + "T00:00:00"), 1)));
+        renderAll();
       });
 
       /* ================= FILTERS ================= */
@@ -1536,6 +1547,7 @@
         });
         var d = new Date(date+"T00:00:00");
         cur = {y:d.getFullYear(), m:d.getMonth()};
+        txDayISO = date;
         closeModal(document.getElementById("txModal"));
         renderAll();
         toast(formType==="in" ? "Pemasukan tersimpan" : "Pengeluaran tersimpan");
