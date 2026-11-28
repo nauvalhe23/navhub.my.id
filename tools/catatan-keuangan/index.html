@@ -603,11 +603,13 @@
                     Pulihkan dari Drive
                   </button>
                 </div>
-                <div class="demo-chips" style="margin-top:16px">
-                  <button type="button" data-sync-action="demo" data-status="synced">Tersinkron</button>
-                  <button type="button" data-sync-action="demo" data-status="pending">Menunggu</button>
-                  <button type="button" data-sync-action="demo" data-status="failed">Gagal</button>
+              </div>
+              <div class="sync-row" style="margin-top:6px">
+                <div class="grow">
+                  <b>Versi aplikasi</b>
+                  <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
+                <span style="font-size:13px;font-weight:800;color:var(--ink-2)">v1.0</span>
               </div>
             </div>
 
@@ -622,6 +624,7 @@
           </div>
         </section>
 
+        <div style="text-align:center;font-size:12px;color:var(--ink-3);margin-top:28px">Catatan Keuangan &middot; <b>v1.0</b></div>
       </main>
     </div>
 
@@ -855,9 +858,9 @@
           if (Array.isArray(d.goals) && d.goals.length) GOALS = d.goals;
           if (typeof d.txSeq === "number" && d.txSeq > txSeq) txSeq = d.txSeq;
           if (typeof d.debtSeq === "number" && d.debtSeq > debtSeq) debtSeq = d.debtSeq;
-          /* jaga id tetap unik walau data simpanan lama */
-          TRANSACTIONS.forEach(function(t){ if (t.id > txSeq) txSeq = t.id; });
-          DEBTS.forEach(function(x){ if (x.id > debtSeq) debtSeq = x.id; });
+          /* jaga nomor urut tetap unik walau data simpanan lama (id string dari sinkron server dilewati) */
+          TRANSACTIONS.forEach(function(t){ if (typeof t.id === "number" && t.id > txSeq) txSeq = t.id; });
+          DEBTS.forEach(function(x){ if (typeof x.id === "number" && x.id > debtSeq) debtSeq = x.id; });
         }catch(e){ /* data simpanan rusak — pakai data awal */ }
       }
       loadData();
@@ -891,6 +894,8 @@
       }
       function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
       function pad(n){ return (n<10?"0":"")+n; }
+      /* urut id terbesar dulu — aman untuk id angka lama maupun id string "tx-…" */
+      function cmpIdDesc(a, b){ if (a.id===b.id) return 0; return a.id<b.id ? 1 : -1; }
       function monthKey(y,m){ return y+"-"+pad(m+1); }
       function fmtDate(iso){
         var d = new Date(iso+"T00:00:00");
@@ -1010,7 +1015,7 @@
         }).join("");
 
         /* transaksi terakhir */
-        var recent = TRANSACTIONS.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; }).slice(0,6);
+        var recent = TRANSACTIONS.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || cmpIdDesc(a,b); }).slice(0,6);
         document.getElementById("recentList").innerHTML = recent.map(txRow).join("");
 
         /* hutang ringkas */
@@ -1076,7 +1081,7 @@
         var s = sums(list);
         document.getElementById("txSumIn").textContent = rp(s.in);
         document.getElementById("txSumOut").textContent = rp(s.out);
-        list.sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; });
+        list.sort(function(a,b){ return b.date.localeCompare(a.date) || cmpIdDesc(a,b); });
         var el = document.getElementById("txFullList");
         if (!list.length){ el.innerHTML = '<div class="empty">Tidak ada transaksi pada periode ini.</div>'; return; }
         var html = "", lastDay = "";
@@ -1337,20 +1342,22 @@
       document.addEventListener("click", function(e){
         var del = e.target.closest("[data-del]");
         if (del){
-          var id = parseInt(del.getAttribute("data-del"),10);
-          TRANSACTIONS = TRANSACTIONS.filter(function(t){ return t.id!==id; });
+          var id = del.getAttribute("data-del");
+          TRANSACTIONS = TRANSACTIONS.filter(function(t){ return String(t.id)!==id; });
+          fbRemove("transactions", id);
           renderAll(); toast("Transaksi dihapus");
           return;
         }
         var dd = e.target.closest("[data-del-debt]");
         if (dd){
-          var did = parseInt(dd.getAttribute("data-del-debt"),10);
-          DEBTS = DEBTS.filter(function(d){ return d.id!==did; });
+          var did = dd.getAttribute("data-del-debt");
+          DEBTS = DEBTS.filter(function(d){ return String(d.id)!==did; });
+          fbRemove("debts", did);
           renderAll(); toast("Catatan hutang dihapus");
           return;
         }
         var pay = e.target.closest("[data-pay]");
-        if (pay){ openPay(parseInt(pay.getAttribute("data-pay"),10)); }
+        if (pay){ openPay(pay.getAttribute("data-pay")); }
       });
 
       /* ================= MODALS ================= */
@@ -1434,7 +1441,7 @@
       /* --- saran judul & kategori otomatis dari riwayat --- */
       var lastAutoTitle = "";
       function sortedTxs(){
-        return TRANSACTIONS.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || b.id-a.id; });
+        return TRANSACTIONS.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || cmpIdDesc(a,b); });
       }
       function titleHistory(){
         var seen = {}, out = [];
@@ -1514,11 +1521,13 @@
         var title = document.getElementById("fTitle").value.trim();
         var ket = document.getElementById("fNote").value.trim();
         var note = title ? (ket ? title + " — " + ket : title) : (ket || CATS[formCat].name);
-        TRANSACTIONS.push({
-          id: ++txSeq, type: formType, cat: formCat, amount: amt,
+        var newTx = {
+          id: genId(), type: formType, cat: formCat, amount: amt,
           note: note,
           wallet: document.getElementById("fWallet").value, date: date
-        });
+        };
+        TRANSACTIONS.push(newTx);
+        fbSave("transactions", newTx);
         var d = new Date(date+"T00:00:00");
         cur = {y:d.getFullYear(), m:d.getMonth()};
         txDayISO = date;
@@ -1552,9 +1561,11 @@
         if (!name){ toast("Isi nama dulu ya"); return; }
         if (!amt){ toast("Isi jumlah dulu ya"); return; }
         var due = document.getElementById("dDue").value || "2026-12-31";
-        DEBTS.unshift({ id: ++debtSeq, kind: formDebtKind, name: name,
+        var newDebt = { id: genId(), kind: formDebtKind, name: name,
           note: document.getElementById("dNote").value.trim() || (formDebtKind==="hutang"?"Hutang":"Piutang"),
-          total: amt, paid: 0, due: due });
+          total: amt, paid: 0, due: due };
+        DEBTS.unshift(newDebt);
+        fbSave("debts", newDebt);
         closeModal(document.getElementById("debtModal"));
         renderAll(); toast("Catatan hutang tersimpan");
       });
@@ -1562,7 +1573,7 @@
       /* --- bayar hutang --- */
       var payTarget = null;
       function openPay(id){
-        payTarget = DEBTS.filter(function(d){ return d.id===id; })[0];
+        payTarget = DEBTS.filter(function(d){ return String(d.id)===String(id); })[0];
         if (!payTarget) return;
         document.getElementById("payInfo").textContent = payTarget.name + " — sisa " + rp(payTarget.total - payTarget.paid) + " dari total " + rp(payTarget.total);
         document.getElementById("pAmount").value = "";
@@ -1573,42 +1584,61 @@
         var amt = parseAmount(document.getElementById("pAmount"));
         if (!amt || !payTarget){ toast("Isi jumlah pembayaran dulu ya"); return; }
         payTarget.paid = Math.min(payTarget.paid + amt, payTarget.total);
+        fbSave("debts", payTarget);
         closeModal(document.getElementById("payModal"));
         renderAll();
         toast(payTarget.paid >= payTarget.total ? "Hore, lunas!" : "Pembayaran tercatat");
       });
 
-      /* ================= SINKRONISASI & BACKUP GOOGLE DRIVE (mockup) ================= */
-      /* Status contoh — belum tersambung ke Drive sungguhan. Tombol mensimulasikan
-         alur sinkron supaya tampilan semua status bisa dicoba. */
-      var SYNC = { auto:true, status:"synced", last:"Sabtu, 28 November 2026 · 08.12 WIB" };
+      /* ================= SINKRONISASI FIREBASE (Firestore realtime) ================= */
+      /* Status di bawah ini NYATA — digerakkan oleh event onSnapshot/setDoc dari
+         modul Firebase di akhir halaman, bukan simulasi. localStorage hanya
+         cache lokal (tampil duluan saat dibuka + tetap jalan offline); sumber
+         kebenaran adalah Firestore. Snapshot server yang masih kosong TIDAK
+         menimpa data lokal — statusnya "Menunggu data server". */
+      var SYNC = { auto:true, last:null };
+      var snapSeen = { transactions:false, wallets:false, debts:false };
+      var serverHasData = false, syncWriting = false, syncError = false;
       var SYNC_META = {
-        synced: {cls:"ok",   label:"Tersinkron",       detail:"Semua perubahan sudah tersimpan di Google Drive."},
-        pending:{cls:"wait", label:"Menunggu sinkron", detail:"Ada perubahan baru yang belum terunggah. Akan disinkronkan otomatis saat perangkat online."},
-        failed: {cls:"err",  label:"Gagal sinkron",    detail:"Cadangan terakhir gagal diunggah (contoh: koneksi terputus). Tekan Backup Sekarang untuk mencoba lagi."},
-        syncing:{cls:"busy", label:"Menyinkronkan…",   detail:"Sedang mengunggah cadangan ke Google Drive…"},
-        off:    {cls:"off",  label:"Auto Sync mati",   detail:"Perubahan tidak dicadangkan otomatis. Cadangan hanya dibuat saat kamu menekan Backup Sekarang."}
+        synced: {cls:"ok",   label:"Tersinkron",           chip:"Data sama di semua perangkat"},
+        waiting:{cls:"wait", label:"Menunggu data server", chip:"Server belum berisi data — menampilkan data perangkat ini"},
+        failed: {cls:"err",  label:"Gagal — coba lagi",    chip:"Koneksi ke server gagal — data perangkat ini tetap aman"},
+        syncing:{cls:"busy", label:"Menyinkronkan…",       chip:"Sedang terhubung ke server…"},
+        off:    {cls:"off",  label:"Auto Sync mati",       chip:"Sinkron antarperangkat sedang mati"}
       };
+      function syncMeta(){
+        if (!SYNC.auto) return SYNC_META.off;
+        if (syncError) return SYNC_META.failed;
+        if (syncWriting) return SYNC_META.syncing;
+        if (!snapSeen.transactions && !snapSeen.wallets && !snapSeen.debts) return SYNC_META.syncing;
+        if (!serverHasData) return SYNC_META.waiting;
+        return SYNC_META.synced;
+      }
       function renderSync(){
-        var meta = SYNC_META[SYNC.auto ? SYNC.status : "off"];
+        var meta = syncMeta();
         document.querySelectorAll(".js-sync-badge").forEach(function(b){
           b.className = "sync-badge js-sync-badge " + meta.cls;
           b.innerHTML = '<i aria-hidden="true"></i>' + meta.label;
         });
         document.querySelectorAll(".js-sync-last").forEach(function(el){
-          el.textContent = "Terakhir disinkron: " + SYNC.last;
+          el.textContent = "Terakhir disinkron: " + (SYNC.last || "belum ada");
         });
         document.querySelectorAll(".js-auto-toggle").forEach(function(t){
           t.setAttribute("aria-checked", SYNC.auto ? "true" : "false");
         });
         document.querySelectorAll(".js-auto-state").forEach(function(el){ el.textContent = SYNC.auto ? "Nyala" : "Mati"; });
-        document.querySelectorAll(".js-sync-btn").forEach(function(b){ b.disabled = (SYNC.status === "syncing"); });
+        document.querySelectorAll(".js-sync-btn").forEach(function(b){ b.disabled = syncWriting; });
+        var chipB = document.querySelector(".sync-chip .sync-text b");
+        if (chipB) chipB.textContent = meta.label;
+        var chipT = document.querySelector(".sync-chip .sync-text");
+        if (chipT && chipT.childNodes.length > 1) chipT.childNodes[chipT.childNodes.length-1].textContent = meta.chip;
+        var note = document.querySelector(".local-note span:last-child");
+        if (note) note.textContent = meta.chip;
       }
       function nowSyncLabel(){
         var d = new Date();
         return DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear() + " · " + pad(d.getHours()) + "." + pad(d.getMinutes()) + " WIB";
       }
-      var syncTimer = null;
       function prependSyncHistory(label){
         var list = document.getElementById("syncHistory");
         if (!list) return;
@@ -1618,42 +1648,155 @@
         row.innerHTML = '<div style="flex:1;min-width:0"><b>' + esc(label) + '</b><span class="sub">Hari ini · ' + pad(d.getHours()) + "." + pad(d.getMinutes()) + ' WIB</span></div><span class="sync-badge ok"><i aria-hidden="true"></i>Berhasil</span>';
         list.insertBefore(row, list.firstChild);
       }
-      function simulateSync(doneMsg, historyLabel){
-        if (SYNC.status === "syncing") return;
-        SYNC.status = "syncing"; renderSync();
-        clearTimeout(syncTimer);
-        syncTimer = setTimeout(function(){
-          SYNC.status = "synced"; SYNC.last = nowSyncLabel(); renderSync();
-          if (historyLabel) prependSyncHistory(historyLabel);
-          toast(doneMsg);
-        }, 1300);
+
+      /* --- jembatan ke skrip Firebase (window.fbSet/fbDel/fbSetAuto/fbPull
+             didefinisikan oleh skrip Firebase klasik di akhir halaman) --- */
+      function genId(){
+        return "tx-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       }
+      function fbSave(coll, obj){ if (SYNC.auto && window.fbSet) window.fbSet(coll, obj); }
+      function fbRemove(coll, id){ if (SYNC.auto && window.fbDel) window.fbDel(coll, id); }
+      window.__fbEvent = function(ev){
+        if (!ev) return;
+        if (ev.type === "snapshot"){
+          snapSeen[ev.coll] = true;
+          if (ev.docs && ev.docs.length){
+            if (ev.coll === "transactions") TRANSACTIONS = ev.docs;
+            else if (ev.coll === "wallets") WALLETS = ev.docs;
+            else if (ev.coll === "debts") DEBTS = ev.docs;
+            serverHasData = true;
+            syncError = false;
+            SYNC.last = nowSyncLabel();
+          }
+          renderAll();
+        }
+        else if (ev.type === "write-start"){ syncWriting = true; renderSync(); }
+        else if (ev.type === "write-ok"){ syncWriting = false; syncError = false; SYNC.last = nowSyncLabel(); renderSync(); }
+        else if (ev.type === "write-error" || ev.type === "snapshot-error"){ syncWriting = false; syncError = true; renderSync(); }
+        else if (ev.type === "ready"){ renderSync(); }
+      };
+      /* modul Firebase gagal dimuat sama sekali (mis. CDN terblokir) -> status jujur */
+      setTimeout(function(){
+        if (!window.fbSet && !snapSeen.transactions && !snapSeen.wallets && !snapSeen.debts){
+          syncError = true; renderSync();
+        }
+      }, 15000);
+
       document.addEventListener("click", function(e){
         var t = e.target.closest("[data-sync-action]");
         if (!t) return;
         var act = t.getAttribute("data-sync-action");
         if (act === "toggle-auto"){
           SYNC.auto = !SYNC.auto;
-          if (SYNC.auto){ simulateSync("Auto Sync nyala — data tersinkron ke Google Drive", "Backup otomatis"); }
-          else {
-            clearTimeout(syncTimer);
-            if (SYNC.status === "syncing") SYNC.status = "pending";
-            renderSync(); toast("Auto Sync dimatikan");
-          }
+          syncError = false;
+          if (window.fbSetAuto) window.fbSetAuto(SYNC.auto);
+          renderSync();
+          toast(SYNC.auto ? "Auto Sync nyala — tersinkron antarperangkat" : "Auto Sync dimatikan");
         }
-        else if (act === "backup"){ simulateSync("Backup selesai — contoh cadangan tersimpan di Google Drive", "Backup manual"); }
+        else if (act === "backup"){
+          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.0", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
+          var blob = new Blob([payload], {type:"application/json"});
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "catatan-keuangan-backup.json";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+          prependSyncHistory("Backup manual (unduh JSON)");
+          toast("Backup diunduh sebagai file JSON");
+        }
         else if (act === "restore"){ openModal("restoreModal"); }
         else if (act === "restore-confirm"){
           closeModal(document.getElementById("restoreModal"));
-          simulateSync("Contoh pulihkan selesai — data diganti dari cadangan Drive", "Pulihkan dari Drive");
+          if (window.fbPull){ window.fbPull(); toast("Memuat data terbaru dari server…"); }
+          else toast("Server belum terhubung — data perangkat ini tetap dipakai");
         }
-        else if (act === "demo"){ SYNC.auto = true; SYNC.status = t.getAttribute("data-status"); renderSync(); }
-        else if (act === "account"){ toast("Mockup: di versi final ini membuka pilihan akun Google"); }
+        else if (act === "account"){ toast("Akun sinkron: nauvalhe23@gmail.com"); }
       });
 
       /* ================= INIT ================= */
       buildNav();
       renderAll();
+    </script>
+
+    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.0 ======== -->
+    <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
+    <script>
+      (function(){
+        var firebaseConfig = {
+          apiKey: "AIzaSyCYZx1TjDE5H7SRjWyyjuNiRqCHyNLqLTc",
+          authDomain: "catatan-keuangan-e5047.firebaseapp.com",
+          projectId: "catatan-keuangan-e5047",
+          storageBucket: "catatan-keuangan-e5047.firebasestorage.app",
+          messagingSenderId: "643776078561",
+          appId: "1:643776078561:web:0c313e737a74e3f9338da0"
+        };
+        var COLLS = ["transactions", "wallets", "debts"];
+        var unsubs = [];
+        function emit(ev){ if (typeof window.__fbEvent === "function") window.__fbEvent(ev); }
+        function stamp(){ return new Date().toISOString(); }
+        function snapDocs(snap){
+          var docs = [];
+          snap.forEach(function(d){ var data = d.data(); if (data.id === undefined) data.id = d.id; docs.push(data); });
+          return docs;
+        }
+        if (typeof firebase === "undefined" || !firebase.initializeApp){
+          emit({type:"snapshot-error", coll:"transactions", message:"SDK Firebase gagal dimuat"});
+          return;
+        }
+        var db;
+        try {
+          firebase.initializeApp(firebaseConfig);
+          db = firebase.firestore();
+        } catch (e) {
+          emit({type:"snapshot-error", coll:"transactions", message: String((e && e.message) || e)});
+          return;
+        }
+        function touchVersion(){
+          return db.collection("meta").doc("version").set({ value: Date.now(), updatedAt: stamp() })
+            .catch(function(){ /* meta versi gagal tidak menggagalkan data utamanya */ });
+        }
+        window.fbSet = function(coll, obj){
+          emit({type:"write-start"});
+          var payload = Object.assign({}, obj, { updatedAt: stamp() });
+          return db.collection(coll).doc(String(obj.id)).set(payload)
+            .then(function(){ return touchVersion(); })
+            .then(function(){ emit({type:"write-ok"}); })
+            .catch(function(e){ emit({type:"write-error", message: String((e && e.message) || e)}); });
+        };
+        window.fbDel = function(coll, id){
+          emit({type:"write-start"});
+          return db.collection(coll).doc(String(id)).delete()
+            .then(function(){ return touchVersion(); })
+            .then(function(){ emit({type:"write-ok"}); })
+            .catch(function(e){ emit({type:"write-error", message: String((e && e.message) || e)}); });
+        };
+        function subscribe(){
+          COLLS.forEach(function(name){
+            var un = db.collection(name).onSnapshot(
+              function(snap){ emit({type:"snapshot", coll:name, docs:snapDocs(snap)}); },
+              function(err){ emit({type:"snapshot-error", coll:name, message: String((err && err.message) || err)}); });
+            unsubs.push(un);
+          });
+        }
+        window.fbSetAuto = function(on){
+          if (on){ if (!unsubs.length) subscribe(); }
+          else { unsubs.forEach(function(u){ u(); }); unsubs = []; }
+        };
+        window.fbPull = function(){
+          var chain = Promise.resolve();
+          COLLS.forEach(function(name){
+            chain = chain.then(function(){
+              return db.collection(name).get()
+                .then(function(snap){ emit({type:"snapshot", coll:name, docs:snapDocs(snap)}); })
+                .catch(function(e){ emit({type:"snapshot-error", coll:name, message: String((e && e.message) || e)}); });
+            });
+          });
+          return chain;
+        };
+        subscribe();
+        emit({type:"ready"});
+      })();
     </script>
   </body>
 </html>
