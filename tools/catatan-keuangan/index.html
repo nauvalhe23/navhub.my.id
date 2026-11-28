@@ -400,6 +400,16 @@
         .scrim{place-items:center;padding:20px}
         .sheet{border-radius:20px}
       }
+      /* v1.7 — Form fullscreen di HP & tablet (≤1023px): sheet memenuhi layar,
+         tanpa radius dan tanpa celah; isi tetap bisa di-scroll, tombol
+         Batal/Simpan menempel di bawah dan selalu terlihat. Desktop (>1023px)
+         tidak berubah: kartu tengah max-width 520px, radius 20px. */
+      @media (max-width:1023px){
+        .scrim{place-items:stretch;padding:0}
+        .sheet{width:100%;max-width:none;height:100dvh;max-height:100dvh;border-radius:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:calc(22px + env(safe-area-inset-top)) 20px 0}
+        .sheet>*{flex-shrink:0}
+        .sheet-actions{position:sticky;bottom:0;margin-top:auto;background:var(--surface);padding:12px 0 calc(20px + env(safe-area-inset-bottom))}
+      }
       @media (prefers-reduced-motion: reduce){
         *{transition:none !important;animation:none !important}
       }
@@ -661,7 +671,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.6</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.7</span>
               </div>
             </div>
 
