@@ -830,11 +830,7 @@
       }
       @media (min-width: 700px) {
         .stats { grid-template-columns: repeat(4, 1fr); }
-      }
-      @media (min-width: 900px) {
-        .panels { grid-template-columns: 1fr 1fr; }
-      }
-      /* Desktop: sidebar penuh, grid 3 kolom */
+      }      /* Desktop: sidebar penuh, grid 3 kolom */
       @media (min-width: 1024px) {
         .sidebar { width: 236px; padding: 18px 14px 14px; }
         .side-brand { justify-content: flex-start; padding: 2px 8px 16px; }
