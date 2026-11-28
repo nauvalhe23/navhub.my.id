@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Dashboard Utama</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+
+      :root, [data-theme="dark"] {
+        --bg: #0e100d;
+        --bg-2: #141613;
+        --panel: #191c17;
+        --panel-2: #20241e;
+        --line: #2c312a;
+        --line-soft: #23271f;
+        --ink: #eef1e4;
+        --muted: #9aa38c;
+        --faint: #69715c;
+        --accent: #b7d929;
+        --accent-ink: #1a2005;
+        --accent-soft: rgba(183, 217, 41, 0.12);
+        --skel: #22261f;
+        --skel-hi: #2e332a;
+        --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      [data-theme="light"] {
+        --bg: #f3f4ec;
+        --bg-2: #ebede0;
+        --panel: #ffffff;
+        --panel-2: #f0f2e5;
+        --line: #d9dcc9;
+        --line-soft: #e4e6d6;
+        --ink: #1c2013;
+        --muted: #5d654e;
+        --faint: #8b917a;
+        --accent: #7d9b0d;
+        --accent-ink: #ffffff;
+        --accent-soft: rgba(125, 155, 13, 0.12);
+        --skel: #e7e9da;
+        --skel-hi: #f4f5ec;
+        --shadow: 0 24px 60px rgba(60, 70, 20, 0.16);
+      }
+
+      body {
+        margin: 0;
+        font-family: "Manrope", system-ui, sans-serif;
+        background:
+          radial-gradient(900px 480px at 50% -180px, var(--accent-soft), transparent 65%),
+          var(--bg);
+        color: var(--ink);
+        min-height: 100%;
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+
+      /* ================= BOOT / LOADING AWAL ================= */
+      .boot {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        transition: opacity 0.5s ease, visibility 0.5s;
+      }
+      .boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
+      .boot-mark {
+        width: 72px; height: 72px;
+        border-radius: 22px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        margin-bottom: 20px;
+        animation: bootPulse 1.6s ease-in-out infinite;
+      }
+      .boot-mark svg { width: 34px; height: 34px; }
+      @keyframes bootPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.06); }
+      }
+      .boot h1 {
+        font: 800 26px/1.15 "Sora", sans-serif;
+        letter-spacing: -0.015em;
+        margin: 0 0 30px;
+        text-align: center;
+      }
+      .boot-bar {
+        width: min(320px, 78vw);
+        height: 6px;
+        border-radius: 999px;
+        background: var(--panel-2);
+        border: 1px solid var(--line-soft);
+        overflow: hidden;
+      }
+      .boot-bar i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: var(--accent);
+        transition: width 0.18s ease;
+      }
+      .boot-meta {
+        width: min(320px, 78vw);
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 12px;
+      }
+      .boot-status {
+        font: 500 11.5px "IBM Plex Mono", monospace;
+        color: var(--faint);
+        letter-spacing: 0.04em;
+      }
+      .boot-pct {
+        font: 600 13px "IBM Plex Mono", monospace;
+        color: var(--accent);
+      }
+
+      /* ================= LAYAR (lock & dashboard) ================= */
+      .screen { display: none; min-height: 100dvh; }
+      .screen.on { display: block; animation: screenIn 0.45s cubic-bezier(0.22, 0.9, 0.3, 1); }
+      @keyframes screenIn {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      /* ---------- Lock screen ---------- */
+      .lock-wrap {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px 32px;
+        text-align: center;
+        position: relative;
+      }
+      .theme-fab {
+        position: absolute;
+        top: max(18px, env(safe-area-inset-top));
+        right: 18px;
+        width: 44px; height: 44px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--muted);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        padding: 0;
+      }
+      .theme-fab svg { width: 19px; height: 19px; }
+      .theme-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .lock-badge {
+        width: 64px; height: 64px;
+        border-radius: 20px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        color: var(--accent);
+        margin-bottom: 18px;
+      }
+      .lock-badge svg { width: 29px; height: 29px; }
+      .lock-wrap h1 {
+        font: 800 27px/1.15 "Sora", sans-serif;
+        margin: 0 0 6px;
+        letter-spacing: -0.015em;
+      }
+      .login-status {
+        font: 500 11.5px "IBM Plex Mono", monospace;
+        color: var(--faint);
+        margin: 0 0 22px;
+        min-height: 15px;
+        letter-spacing: 0.03em;
+      }
+      .login-status.err { color: #e5484d; }
+      .g-login { display: flex; flex-direction: column; align-items: center; gap: 14px; min-height: 44px; }
+      .g-login .gis-slot { min-height: 44px; display: flex; justify-content: center; }
+      .g-fallback {
+        display: inline-flex; align-items: center; gap: 12px;
+        background: #ffffff; color: #1f1f1f;
+        border: 1px solid #dadce0; border-radius: 999px;
+        font: 600 15px "Manrope", sans-serif;
+        padding: 0 22px 0 14px; height: 44px;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+        transition: box-shadow 0.15s, transform 0.1s;
+      }
+      .g-fallback:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.24); }
+      .g-fallback:active { transform: scale(0.97); }
+      .g-fallback:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .g-fallback svg { width: 20px; height: 20px; flex: 0 0 auto; }
+      .g-fallback.hidden { display: none; }
+      .lock-foot {
+        margin-top: 30px;
+        font: 500 11px "IBM Plex Mono", monospace;
+        color: var(--faint);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        letter-spacing: 0.04em;
+      }
+      .lock-foot svg { width: 12px; height: 12px; }
+
+      /* ---------- Dashboard ---------- */
+      .dash {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 26px 18px 40px;
+      }
+      .dash-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      .avatar {
+        width: 46px; height: 46px;
+        border-radius: 14px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: 800 18px "Sora", sans-serif;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+      }
+      .dash-head .who { flex: 1 1 auto; min-width: 0; }
+      .dash-head .who .hi {
+        font: 800 18px/1.2 "Sora", sans-serif;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        letter-spacing: -0.01em;
+      }
+      .dash-head .who .st {
+        margin: 3px 0 0;
+        font-size: 12.5px;
+        color: var(--muted);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dash-head .who .st i {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--accent); display: inline-block;
+        animation: blinkDot 2.2s ease-in-out infinite;
+      }
+      @keyframes blinkDot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+      .icon-btn {
+        width: 46px; height: 46px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--muted);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        padding: 0;
+        transition: border-color 0.15s, color 0.15s, transform 0.1s;
+      }
+      .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+      .icon-btn:active { transform: scale(0.93); }
+      .icon-btn svg { width: 19px; height: 19px; }
+      .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+
+      /* Search */
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 0 16px;
+        margin-bottom: 18px;
+        transition: border-color 0.15s;
+      }
+      .search:focus-within { border-color: var(--accent); }
+      .search svg { width: 18px; height: 18px; color: var(--faint); flex: 0 0 auto; }
+      .search input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font: 600 14.5px "Manrope", sans-serif;
+        padding: 14px 0;
+        outline: none;
+      }
+      .search input::placeholder { color: var(--faint); font-weight: 500; }
+      .search kbd {
+        font: 600 11px "IBM Plex Mono", monospace;
+        color: var(--faint);
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        padding: 2px 7px;
+        background: var(--bg-2);
+      }
+
+      .sec-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 4px 2px 12px;
+      }
+      .sec-label h2 {
+        font: 700 13px "Sora", sans-serif;
+        letter-spacing: 0.09em;
+        margin: 0;
+        color: var(--ink);
+      }
+      .sec-label span {
+        font: 500 11px "IBM Plex Mono", monospace;
+        color: var(--faint);
+      }
+
+      /* Cards */
+      .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      .card {
+        background: var(--panel);
+        text-decoration: none;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 18px;
+        text-align: left;
+        width: 100%;
+        cursor: pointer;
+        color: var(--ink);
+        font-family: inherit;
+        display: block;
+        position: relative;
+        transition: border-color 0.18s, transform 0.15s, box-shadow 0.18s;
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      .grid.ready .card { animation: cardIn 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) forwards; animation-delay: calc(var(--i) * 90ms); }
+      @keyframes cardIn {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: none; }
+      }
+      .card:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-2px); }
+      .grid.ready .card:hover { animation: none; opacity: 1; transform: translateY(-2px); }
+      .card:active { transform: scale(0.985); }
+      .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .card .top { display: flex; align-items: flex-start; gap: 13px; }
+      .card .ic {
+        width: 48px; height: 48px;
+        border-radius: 14px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+      }
+      .card .ic svg { width: 24px; height: 24px; }
+      .card h3 {
+        font: 700 16.5px/1.25 "Sora", sans-serif;
+        margin: 1px 0 4px;
+        letter-spacing: -0.005em;
+      }
+      .card .go {
+        margin-left: auto;
+        color: var(--faint);
+        flex: 0 0 auto;
+        padding-top: 3px;
+        transition: transform 0.18s, color 0.18s;
+      }
+      .card:hover .go { transform: translateX(3px); color: var(--accent); }
+      .card .go svg { width: 18px; height: 18px; display: block; }
+      .tag {
+        font: 700 10.5px "IBM Plex Mono", monospace;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-radius: 6px;
+        padding: 3px 7px;
+        display: inline-block;
+        margin-top: 11px;
+      }
+
+      .subtools {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .subtool {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-2);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 11px 12px;
+        font: 700 12.5px "Manrope", sans-serif;
+        color: var(--ink);
+        line-height: 1.25;
+        cursor: pointer;
+        text-align: left;
+        transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      }
+      .subtool:hover { border-color: var(--accent); }
+      .subtool:active { transform: scale(0.97); }
+      .subtool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .subtool svg { width: 16px; height: 16px; color: var(--accent); flex: 0 0 auto; }
+
+      .empty {
+        display: none;
+        border: 1px dashed var(--line);
+        border-radius: 20px;
+        padding: 30px 20px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .empty.show { display: block; }
+      .empty b { color: var(--ink); }
+
+      /* Skeleton loading kartu */
+      .skel-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      .skel {
+        border: 1px solid var(--line-soft);
+        border-radius: 20px;
+        padding: 18px;
+        background: var(--panel);
+      }
+      .skel .row { display: flex; gap: 13px; align-items: flex-start; }
+      .skel .box, .skel .ln {
+        background: linear-gradient(100deg, var(--skel) 40%, var(--skel-hi) 50%, var(--skel) 60%);
+        background-size: 200% 100%;
+        animation: shimmer 1.15s linear infinite;
+        border-radius: 8px;
+      }
+      .skel .box { width: 48px; height: 48px; border-radius: 14px; flex: 0 0 auto; }
+      .skel .ln { height: 12px; }
+      .skel .ln.t { width: 55%; height: 15px; margin-bottom: 9px; }
+      .skel .ln.w1 { width: 88%; margin-bottom: 7px; }
+      .skel .ln.w2 { width: 64%; }
+      .skel .grow { flex: 1 1 auto; padding-top: 3px; }
+      @keyframes shimmer {
+        from { background-position: 120% 0; }
+        to { background-position: -80% 0; }
+      }
+
+
+      /* ---------- Overlay loading saat membuka tool ---------- */
+      .loader {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: color-mix(in srgb, var(--bg) 72%, transparent);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .loader.on { display: flex; animation: fadeIn 0.25s ease; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      .loader-box {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: 28px 26px 24px;
+        width: min(340px, 100%);
+        text-align: center;
+        animation: popIn 0.3s cubic-bezier(0.22, 0.9, 0.3, 1);
+      }
+      @keyframes popIn {
+        from { opacity: 0; transform: scale(0.94) translateY(8px); }
+        to { opacity: 1; transform: none; }
+      }
+      .spinner {
+        width: 52px; height: 52px;
+        margin: 0 auto 16px;
+        position: relative;
+      }
+      .spinner::before {
+        content: "";
+        position: absolute; inset: 0;
+        border-radius: 50%;
+        border: 3px solid var(--line);
+      }
+      .spinner::after {
+        content: "";
+        position: absolute; inset: 0;
+        border-radius: 50%;
+        border: 3px solid transparent;
+        border-top-color: var(--accent);
+        border-right-color: var(--accent);
+        animation: spin 0.75s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .loader-box h3 {
+        font: 700 16px/1.3 "Sora", sans-serif;
+        margin: 0 0 4px;
+      }
+      .loader-box p {
+        margin: 0 0 18px;
+        font-size: 12.5px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .load-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--panel-2);
+        border: 1px solid var(--line-soft);
+        overflow: hidden;
+      }
+      .load-bar i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        border-radius: 999px;
+        transition: width 0.15s ease;
+      }
+      .load-pct {
+        margin-top: 10px;
+        font: 600 12px "IBM Plex Mono", monospace;
+        color: var(--accent);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: max(22px, env(safe-area-inset-bottom));
+        transform: translate(-50%, 16px);
+        background: var(--ink);
+        color: var(--bg);
+        font: 700 13.5px "Manrope", sans-serif;
+        padding: 12px 20px;
+        border-radius: 999px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        white-space: nowrap;
+        max-width: calc(100vw - 32px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        z-index: 70;
+        box-shadow: var(--shadow);
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      /* ---------- Breakpoints ---------- */
+      @media (min-width: 620px) {
+        .dash { padding: 34px 26px 48px; }
+        .grid, .skel-grid { grid-template-columns: 1fr 1fr; }
+        .card.hub { grid-column: 1 / -1; }
+        .lock-wrap h1 { font-size: 30px; }
+        .boot h1 { font-size: 30px; }
+      }
+      @media (min-width: 1020px) {
+        .grid, .skel-grid { grid-template-columns: 1fr 1fr 1fr; }
+        .card.hub { grid-column: auto; }
+        .subtools { grid-template-columns: 1fr; }
+          }
+      @media (prefers-reduced-motion: reduce) {
+        .screen.on, .boot-mark, .spinner::after, .skel .box, .skel .ln,
+        .dash-head .who .st i, .loader-box { animation: none; }
+        .card { transition: none; opacity: 1; transform: none; }
+        .grid.ready .card { animation: none; }
+        .toast, .boot, .boot-bar i, .load-bar i { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- BOOT LOADING -->
+    <div class="boot" id="boot" role="status" aria-label="Memuat dashboard">
+      <div class="boot-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+      </div>
+      <h1>Dashboard Utama</h1>
+      <div class="boot-bar"><i id="bootFill"></i></div>
+      <div class="boot-meta">
+        <span class="boot-status" id="bootStatus">MENYIAPKAN PANEL…</span>
+        <span class="boot-pct" id="bootPct">0%</span>
+      </div>
+    </div>
+
+    <!-- LOGIN GOOGLE -->
+    <section class="screen" id="lockScreen" aria-label="Login">
+      <div class="lock-wrap">
+        <button type="button" class="theme-fab" data-theme-toggle aria-label="Ganti tema terang/gelap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg>
+        </button>
+        <div class="lock-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <h1>Dashboard Utama</h1>
+        <p class="login-status" id="loginStatus"></p>
+        <div class="g-login">
+          <div class="gis-slot" id="gisButton"></div>
+          <button type="button" class="g-fallback" id="googleFallback">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5l-3.9 3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-3.9-3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l3.9-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l3.9 3c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>
+            Login dengan Google
+          </button>
+        </div>
+        <p class="lock-foot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/></svg>
+          TERKUNCI · HANYA PEMILIK
+        </p>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section class="screen" id="dashScreen" aria-label="Dashboard utama">
+      <div class="dash">
+        <div class="dash-head">
+          <div class="avatar">N</div>
+          <div class="who">
+            <p class="hi">Halo, Nauval</p>
+            <p class="st"><i></i>Semua proyek siap diakses</p>
+          </div>
+          <button type="button" class="icon-btn" data-theme-toggle aria-label="Ganti tema terang/gelap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="relockBtn" aria-label="Keluar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+          </button>
+        </div>
+
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+          <input type="search" id="searchInput" placeholder="Cari proyek atau tool…" autocomplete="off" />
+          <kbd>/</kbd>
+        </label>
+
+        <div class="sec-label">
+          <h2>PROYEK &amp; TOOLS</h2>
+          <span id="countLabel">13 PINTASAN</span>
+        </div>
+
+        <!-- Skeleton saat memuat daftar -->
+        <div class="skel-grid" id="skelGrid" aria-hidden="true">
+          <div class="skel"><div class="row"><div class="box"></div><div class="grow"><div class="ln t"></div><div class="ln w1"></div><div class="ln w2"></div></div></div></div>
+          <div class="skel"><div class="row"><div class="box"></div><div class="grow"><div class="ln t"></div><div class="ln w1"></div><div class="ln w2"></div></div></div></div>
+          <div class="skel"><div class="row"><div class="box"></div><div class="grow"><div class="ln t"></div><div class="ln w1"></div><div class="ln w2"></div></div></div></div>
+        </div>
+
+        <div class="grid" id="cardGrid" hidden>
+          <a class="card" style="--i:0" href="https://script.google.com/macros/s/AKfycbwaxsR4FcRjwQYcODDtNouuffxMaCyu79TSqkKJOtxTTuWTOiDy24pxPC1wvwWuDoxNkA/exec" target="_blank" rel="noopener noreferrer" data-name="inventory control stok akun" aria-label="Buka Inventory Control di tab baru">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/><path d="M7.5 5.7l9 5"/></svg>
+              </div>
+              <div>
+                <h3>Inventory Control</h3>
+                <span class="tag">STOK AKUN</span>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+
+          <button type="button" class="card" style="--i:1" data-open="Pusat Data" data-name="pusat data arsip file dokumen">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg>
+              </div>
+              <div>
+                <h3>Pusat Data</h3>
+                <span class="tag">DATA &amp; ARSIP</span>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </button>
+
+          <div class="card hub" style="--i:2" data-name="hub tools downloader clipper video sosmed">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/></svg>
+              </div>
+              <div>
+                <h3>Hub Tools</h3>
+                <span class="tag">4 TOOL</span>
+              </div>
+            </div>
+            <div class="subtools">
+              <button type="button" class="subtool" data-open="Bulk Downloader" data-name="bulk downloader unduh massal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+                Bulk Downloader
+              </button>
+              <button type="button" class="subtool" data-open="Downloader Sosmed" data-name="downloader sosmed sosial media tiktok instagram youtube threads">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z"/></svg>
+                Downloader Sosmed
+              </button>
+              <button type="button" class="subtool" data-open="Video Clipper" data-name="video clipper potong klip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.3 7.8L20 19M8.3 16.2L20 5"/></svg>
+                Video Clipper
+              </button>
+              <button type="button" class="subtool" data-open="Auto Clip + Post" data-name="auto clip post otomatis posting">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"/></svg>
+                Auto Clip + Post
+              </button>
+            </div>
+          </div>
+
+          <a class="card" style="--i:3" href="https://rajastok.com" target="_blank" rel="noopener noreferrer" data-name="raja stok toko online rajastok" aria-label="Buka Raja Stok di tab baru">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l1.2-3.5h13.6L20 7"/><path d="M4 7h16v2.5a2.8 2.8 0 0 1-5.6 0A2.8 2.8 0 0 1 8.8 9.5 2.8 2.8 0 0 1 4 9.5z"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M9.5 20v-4.5h5V20"/></svg>
+              </div>
+              <div>
+                <h3>Raja Stok</h3>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+
+          <a class="card" style="--i:4" href="https://nauvalspace.my.id/porto" target="_blank" rel="noopener noreferrer" data-name="porto portofolio cv nauval" aria-label="Buka Porto di tab baru">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M9 7.5V6a3 3 0 0 1 3-3 3 3 0 0 1 3 3v1.5"/><path d="M3 12.5h18"/></svg>
+              </div>
+              <div>
+                <h3>Porto</h3>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </a>
+
+          <button type="button" class="card" style="--i:5" data-open="Buku Kas" data-name="buku kas keuangan catatan uang sepran">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H19v15.5H5.5A1.5 1.5 0 0 0 4 21z"/><path d="M4 18.5V5.5"/><path d="M19 19.5H5.5A1.5 1.5 0 0 1 4 18"/><path d="M15.5 9.5h.01" stroke-width="2.6"/></svg>
+              </div>
+              <div>
+                <h3>Buku Kas</h3>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </button>
+
+          <button type="button" class="card" style="--i:6" data-open="Monitor Muse AI" data-name="monitor muse ai pemantau sistem vm">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 10h2l1.5-3 2.5 5 1.5-2H17"/><path d="M9 20h6M12 16v4"/></svg>
+              </div>
+              <div>
+                <h3>Monitor Muse AI</h3>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </button>
+
+          <button type="button" class="card" style="--i:7" data-open="Status WA" data-name="status wa whatsapp pengingat jadwal">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L4 20l1-4.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M12 7.5V12l3 2"/></svg>
+              </div>
+              <div>
+                <h3>Status WA</h3>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </button>
+
+          <button type="button" class="card" style="--i:8" data-open="Auto Post" data-name="auto post autopost threads posting otomatis">
+            <div class="top">
+              <div class="ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+              </div>
+              <div>
+                <h3>Auto Post</h3>
+              </div>
+              <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </button>
+        </div>
+
+        <div class="empty" id="emptyState">Tidak ada hasil untuk <b id="emptyQuery"></b>. Coba kata kunci lain.</div>
+      </div>
+    </section>
+
+    <!-- LOADER MEMBUKA TOOL -->
+    <div class="loader" id="loader" role="status" aria-label="Memuat tool">
+      <div class="loader-box">
+        <div class="spinner"></div>
+        <h3 id="loaderTitle">Membuka…</h3>
+        <p>Menyiapkan halaman tujuan</p>
+        <div class="load-bar"><i id="loadFill"></i></div>
+        <div class="load-pct" id="loadPct">0%</div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+
+        /* ---------- Tema: ikut sistem dulu, bisa diganti manual ---------- */
+        if (window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          root.setAttribute('data-theme', 'light');
+        }
+        var themeBtns = document.querySelectorAll('[data-theme-toggle]');
+        for (var t = 0; t < themeBtns.length; t++) {
+          themeBtns[t].addEventListener('click', function () {
+            root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+          });
+        }
+
+        var lockScreen = document.getElementById('lockScreen');
+        var dashScreen = document.getElementById('dashScreen');
+
+        /* ---------- Boot loading ---------- */
+        var boot = document.getElementById('boot');
+        var bootFill = document.getElementById('bootFill');
+        var bootPct = document.getElementById('bootPct');
+        var bootStatus = document.getElementById('bootStatus');
+        var bootSteps = [
+          [0, 'MENYIAPKAN PANEL…'],
+          [34, 'MEMUAT DAFTAR PROYEK…'],
+          [68, 'MENGECEK PINTASAN TOOLS…'],
+          [92, 'HAMPIR SIAP…']
+        ];
+        var bootVal = 0;
+        var bootTimer = setInterval(function () {
+          bootVal += Math.random() * 13 + 5;
+          if (bootVal >= 100) {
+            bootVal = 100;
+            clearInterval(bootTimer);
+            bootFill.style.width = '100%';
+            bootPct.textContent = '100%';
+            bootStatus.textContent = 'SELESAI';
+            setTimeout(function () {
+              boot.classList.add('done');
+              lockScreen.classList.add('on');
+            }, 260);
+          } else {
+            bootFill.style.width = bootVal + '%';
+            bootPct.textContent = Math.floor(bootVal) + '%';
+            for (var s = bootSteps.length - 1; s >= 0; s--) {
+              if (bootVal >= bootSteps[s][0]) { bootStatus.textContent = bootSteps[s][1]; break; }
+            }
+          }
+        }, 120);
+
+        /* ============================================================
+           LOGIN GOOGLE — GANTI CLIENT ID DI BARIS DI BAWAH INI
+           Buat OAuth Client ID (Web) di Google Cloud Console,
+           tambahkan origin https://navhub.my.id sebagai
+           Authorized JavaScript origin, lalu tempel Client ID-nya
+           menggantikan placeholder ini.
+           ============================================================ */
+        var GOOGLE_CLIENT_ID = '169110811522-f0sdlg0d7lu1jakgohgm7c8f9o01dqbt.apps.googleusercontent.com';
+        var ALLOWED_EMAIL = 'nauvalhe23@gmail.com';
+        var IDLE_MS = 5 * 60 * 1000;
+        var idleTimer = null;
+        var loginStatus = document.getElementById('loginStatus');
+        var googleFallback = document.getElementById('googleFallback');
+        var gisReady = false;
+
+        function setLoginStatus(msg, isErr) {
+          loginStatus.textContent = msg || '';
+          loginStatus.className = 'login-status' + (isErr ? ' err' : '');
+        }
+        function decodeJwtPayload(token) {
+          try {
+            var part = token.split('.')[1];
+            part = part.replace(/-/g, '+').replace(/_/g, '/');
+            while (part.length % 4) part += '=';
+            var json = decodeURIComponent(atob(part).split('').map(function (c) {
+              return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            return JSON.parse(json);
+          } catch (e) { return null; }
+        }
+        function handleGoogleCredential(response) {
+          if (!response || !response.credential) { setLoginStatus('LOGIN GAGAL', true); return; }
+          var payload = decodeJwtPayload(response.credential);
+          var email = payload && payload.email ? String(payload.email).toLowerCase() : '';
+          if (email === ALLOWED_EMAIL && payload.email_verified !== false) {
+            setLoginStatus('');
+            unlock();
+          } else {
+            try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+            setLoginStatus('AKUN TIDAK DIIZINKAN', true);
+          }
+        }
+        window.handleGoogleCredential = handleGoogleCredential;
+
+        function initGoogle() {
+          if (!(window.google && google.accounts && google.accounts.id)) return false;
+          if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.indexOf('GANTI_DENGAN_') === 0) return false;
+          try {
+            google.accounts.id.initialize({
+              client_id: GOOGLE_CLIENT_ID,
+              callback: handleGoogleCredential,
+              auto_select: false,
+              cancel_on_tap_outside: true
+            });
+            google.accounts.id.renderButton(document.getElementById('gisButton'), {
+              theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'id', width: 280
+            });
+            gisReady = true;
+            googleFallback.classList.add('hidden');
+            return true;
+          } catch (e) { return false; }
+        }
+        var gisTries = 0;
+        var gisTimer = setInterval(function () {
+          gisTries++;
+          if (initGoogle() || gisTries > 40) clearInterval(gisTimer);
+        }, 250);
+        googleFallback.addEventListener('click', function () {
+          if (initGoogle()) {
+            /* Tombol GIS resmi sudah tampil menggantikan tombol ini. */
+          } else if (window.google && google.accounts && google.accounts.id) {
+            setLoginStatus('LOGIN BELUM SIAP', true);
+          } else {
+            setLoginStatus('LOGIN BELUM SIAP', true);
+          }
+        });
+
+        function armIdle() {
+          clearTimeout(idleTimer);
+          idleTimer = setTimeout(function () {
+            if (dashScreen.classList.contains('on')) doRelock();
+          }, IDLE_MS);
+        }
+        function unlock() {
+          setLoginStatus('');
+          lockScreen.classList.remove('on');
+          dashScreen.classList.add('on');
+          window.scrollTo(0, 0);
+          loadCards();
+          armIdle();
+        }
+        function doRelock() {
+          clearTimeout(idleTimer);
+          try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+          setLoginStatus('');
+          dashScreen.classList.remove('on');
+          lockScreen.classList.add('on');
+          window.scrollTo(0, 0);
+        }
+        document.getElementById('relockBtn').addEventListener('click', doRelock);
+        document.addEventListener('pointerdown', function () {
+          if (dashScreen.classList.contains('on')) armIdle();
+        });
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden && dashScreen.classList.contains('on')) doRelock();
+        });
+
+        /* ---------- Skeleton -> kartu asli ---------- */
+        var skelGrid = document.getElementById('skelGrid');
+        var cardGrid = document.getElementById('cardGrid');
+        var cardsLoaded = false;
+        function loadCards() {
+          if (cardsLoaded) return;
+          cardsLoaded = true;
+          setTimeout(function () {
+            skelGrid.style.display = 'none';
+            cardGrid.hidden = false;
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () { cardGrid.classList.add('ready'); });
+            });
+          }, 850);
+        }
+
+        /* ---------- Loading saat membuka tool ---------- */
+        var loader = document.getElementById('loader');
+        var loadFill = document.getElementById('loadFill');
+        var loadPct = document.getElementById('loadPct');
+        var loaderTitle = document.getElementById('loaderTitle');
+        var toast = document.getElementById('toast');
+        var toastTimer = null;
+        var loading = false;
+
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2000);
+        }
+        function openTool(name, url) {
+          if (loading) return;
+          loading = true;
+          loaderTitle.textContent = 'Membuka ' + name;
+          loader.classList.add('on');
+          var v = 0;
+          loadFill.style.width = '0%';
+          loadPct.textContent = '0%';
+          var iv = setInterval(function () {
+            v += Math.random() * 16 + 7;
+            if (v >= 100) {
+              v = 100;
+              clearInterval(iv);
+              loadFill.style.width = '100%';
+              loadPct.textContent = '100%';
+              setTimeout(function () {
+                loader.classList.remove('on');
+                loading = false;
+                showToast(name + ' siap dibuka');
+              }, 240);
+            } else {
+              loadFill.style.width = v + '%';
+              loadPct.textContent = Math.floor(v) + '%';
+            }
+          }, 95);
+        }
+        var openers = document.querySelectorAll('[data-open]');
+        for (var o = 0; o < openers.length; o++) {
+          openers[o].addEventListener('click', function () { openTool(this.getAttribute('data-open'), this.getAttribute('data-url')); });
+        }
+
+        /* ---------- Pencarian / filter ---------- */
+        var searchInput = document.getElementById('searchInput');
+        var emptyState = document.getElementById('emptyState');
+        var emptyQuery = document.getElementById('emptyQuery');
+        var countLabel = document.getElementById('countLabel');
+        var cards = cardGrid.querySelectorAll('.card');
+
+        function applyFilter() {
+          var q = searchInput.value.trim().toLowerCase();
+          var visible = 0;
+          for (var i = 0; i < cards.length; i++) {
+            var card = cards[i];
+            var cardMatch = !q || card.getAttribute('data-name').indexOf(q) !== -1;
+            var subs = card.querySelectorAll('.subtool');
+            var anySub = false;
+            for (var j = 0; j < subs.length; j++) {
+              var sm = !q || cardMatch || subs[j].getAttribute('data-name').indexOf(q) !== -1;
+              subs[j].style.display = sm ? '' : 'none';
+              if (sm) anySub = true;
+            }
+            var show = cardMatch || anySub;
+            card.style.display = show ? '' : 'none';
+            if (show) visible += subs.length ? card.querySelectorAll('.subtool:not([style*="none"])').length || 0 : 1;
+            if (show && subs.length && !q) visible = visible; /* dihitung ulang di bawah */
+          }
+          if (!q) visible = 13;
+          else {
+            visible = 0;
+            for (var k = 0; k < cards.length; k++) {
+              if (cards[k].style.display === 'none') continue;
+              var s2 = cards[k].querySelectorAll('.subtool');
+              if (!s2.length) { visible += 1; continue; }
+              for (var m = 0; m < s2.length; m++) if (s2[m].style.display !== 'none') visible += 1;
+            }
+          }
+          countLabel.textContent = visible + ' PINTASAN';
+          emptyState.classList.toggle('show', visible === 0);
+          emptyQuery.textContent = '“' + searchInput.value.trim() + '”';
+        }
+        searchInput.addEventListener('input', applyFilter);
+
+        /* ---------- Keyboard ---------- */
+        document.addEventListener('keydown', function (e) {
+          if (dashScreen.classList.contains('on') && e.key === '/' && document.activeElement !== searchInput) {
+            e.preventDefault();
+            searchInput.focus();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
