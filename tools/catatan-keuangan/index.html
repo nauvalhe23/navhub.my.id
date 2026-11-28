@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>try{var __savedTheme=localStorage.getItem("bukukas-theme");if(__savedTheme==="dark"||__savedTheme==="light")document.documentElement.setAttribute("data-theme",__savedTheme);}catch(e){}</script>
     <style>
       :root{
         --bg:#f4f6f5; --surface:#ffffff; --surface-2:#eef2f0; --ink:#14201c; --ink-2:#4c5a55; --ink-3:#84928c;
@@ -26,6 +27,25 @@
           --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
         }
       }
+      /* Mode tampilan manual dari Pengaturan (data-theme) — menang atas preferensi sistem */
+      :root[data-theme="light"]{
+        color-scheme:light;
+        --bg:#f4f6f5; --surface:#ffffff; --surface-2:#eef2f0; --ink:#14201c; --ink-2:#4c5a55; --ink-3:#84928c;
+        --line:#dde5e1; --brand:#0e7a5f; --brand-dark:#0a5c48; --brand-soft:#e2f2ec;
+        --in:#0e7a5f; --out:#d64541; --out-soft:#fdeceb; --amber:#b97e10; --amber-soft:#fdf3dd;
+        --blue:#2563a8; --blue-soft:#e7eff9;
+        --shadow:0 1px 2px rgba(16,40,32,.06),0 8px 24px -12px rgba(16,40,32,.18);
+      }
+      :root[data-theme="light"] .balance-card{background:var(--brand)}
+      :root[data-theme="dark"]{
+        color-scheme:dark;
+        --bg:#0e1513; --surface:#16211d; --surface-2:#1d2a25; --ink:#e8f0ec; --ink-2:#a7b8b0; --ink-3:#71837b;
+        --line:#27362f; --brand:#2fbf97; --brand-dark:#2fbf97; --brand-soft:#173a30;
+        --in:#2fbf97; --out:#f0776e; --out-soft:#3d2220; --amber:#e0a93e; --amber-soft:#3a2f16;
+        --blue:#6ea8e8; --blue-soft:#1d2f45;
+        --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+      }
+      :root[data-theme="dark"] .balance-card{background:#0d4d3b}
       *{box-sizing:border-box}
       html,body{margin:0;padding:0}
       body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
@@ -63,10 +83,10 @@
       .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
       .topbar h1{font-size:24px;margin:0;letter-spacing:-.02em}
       .topbar .sub{color:var(--ink-2);font-size:13.5px;margin-top:2px}
-      .month-nav{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
-      .month-nav button{border:0;background:transparent;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+      .month-nav{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px}
+      .month-nav button{border:0;background:transparent;width:42px;height:42px;min-height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
       .month-nav button:hover{background:var(--surface-2);color:var(--ink)}
-      .month-nav .m-label{font-weight:700;font-size:14px;min-width:212px;text-align:center;white-space:nowrap}
+      .month-nav .m-label{font-weight:700;font-size:16px;min-width:232px;text-align:center;white-space:nowrap}
       .btn-add{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:0 18px;height:42px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:7px;box-shadow:var(--shadow)}
       .btn-add:hover{background:var(--brand-dark)}
 
@@ -129,6 +149,11 @@
       .iseg button.on{background:var(--brand-soft);color:var(--brand-dark)}
       .iseg button[data-filter="in"].on{background:var(--brand-soft);color:var(--in)}
       .iseg button[data-filter="out"].on{background:var(--out-soft);color:var(--out)}
+      /* tombol siklus tunggal: periode & jenis transaksi (ketuk untuk berpindah) */
+      .cycle-btn{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 14px;height:44px;min-height:44px;font-weight:700;font-size:13.5px;color:var(--ink);box-shadow:var(--shadow);white-space:nowrap}
+      .cycle-btn:hover{background:var(--surface-2)}
+      .cycle-btn>svg:first-child{flex:0 0 18px;color:var(--brand-dark)}
+      .cycle-btn .cyc-chev{flex:0 0 14px;color:var(--ink-3)}
       .m-short{display:none}
       .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
       .tx-period{font-size:13.5px;font-weight:700;color:var(--ink-2);margin:0 2px 10px}
@@ -296,13 +321,15 @@
         .topbar{gap:8px 6px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
         .topbar>div:first-child{flex:1 1 100%;min-width:0}
         .topbar h1{font-size:21px}
-        .month-nav{margin-left:0;flex:0 1 auto;min-width:0;justify-content:flex-start;padding:2px;gap:1px;flex-wrap:nowrap}
-        .month-nav button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
-        .month-nav button svg{width:14px;height:14px}
-        .month-nav .m-label{min-width:0;flex:0 1 auto;font-size:11px;letter-spacing:-.02em;white-space:nowrap;padding:0 2px}
+        .month-nav{margin-left:0;flex:0 1 auto;min-width:0;justify-content:flex-start;padding:4px;gap:2px;flex-wrap:nowrap}
+        .month-nav button{width:32px;height:36px;min-height:36px;flex:0 0 32px}
+        .month-nav button svg{width:17px;height:17px}
+        .month-nav .m-label{min-width:0;flex:0 1 auto;font-size:13.5px;letter-spacing:-.02em;white-space:nowrap;padding:0 3px}
         .m-long{display:none}
         .m-short{display:inline}
-        .tx-icon-filters{gap:3px;flex:0 0 auto;flex-wrap:nowrap;margin-left:auto}
+        .tx-icon-filters{gap:6px;flex:0 0 auto;flex-wrap:wrap;margin-left:auto}
+        .cycle-btn{height:38px;min-height:38px;padding:0 10px;font-size:12.5px;gap:5px}
+        .cycle-btn>svg:first-child{flex-basis:16px;width:16px;height:16px}
         .iseg{padding:2px;gap:1px;flex-wrap:nowrap}
         .iseg button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
         .iseg button svg{width:14px;height:14px}
@@ -343,7 +370,7 @@
         .topbar h1{font-size:22px}
         .balance-card .big{font-size:30px}
         .iseg button{width:31px}
-        .month-nav .m-label{min-width:196px}
+        .month-nav .m-label{min-width:214px}
       }
       /* Modal: di layar lebar tampil di tengah, bukan lembar bawah */
       @media (min-width:720px){
@@ -386,16 +413,8 @@
             <button id="nextDay" aria-label="Hari berikutnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <div class="tx-icon-filters" id="txIconFilters">
-            <div class="iseg" role="tablist" aria-label="Periode transaksi">
-              <button type="button" class="on" data-txp="harian" title="Harian" aria-label="Harian"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><rect x="7.3" y="13.3" width="4.4" height="4.4" rx="1.1" fill="currentColor" stroke="none"/></svg></button>
-              <button type="button" data-txp="mingguan" title="Mingguan" aria-label="Mingguan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><rect x="5.8" y="13.4" width="12.4" height="3.8" rx="1.2" fill="currentColor" stroke="none"/></svg></button>
-              <button type="button" data-txp="bulanan" title="Bulanan" aria-label="Bulanan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="8" cy="17.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="17.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="17.6" r="1.15" fill="currentColor" stroke="none"/></svg></button>
-            </div>
-            <div class="iseg" role="tablist" aria-label="Filter jenis transaksi">
-              <button type="button" class="on" data-filter="all" title="Semua" aria-label="Semua"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg></button>
-              <button type="button" data-filter="in" title="Pemasukan" aria-label="Pemasukan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9.5 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
-              <button type="button" data-filter="out" title="Pengeluaran" aria-label="Pengeluaran"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
-            </div>
+            <button type="button" class="cycle-btn" id="txPeriodBtn" aria-label="Ganti periode transaksi"></button>
+            <button type="button" class="cycle-btn" id="txFilterBtn" aria-label="Ganti jenis transaksi"></button>
           </div>
           <button class="btn-add" id="addBtnTop">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -612,10 +631,20 @@
               </div>
               <div class="sync-row" style="margin-top:6px">
                 <div class="grow">
+                  <b>Mode tampilan</b>
+                  <div class="hint">Pilih tema terang atau gelap — pilihan tersimpan otomatis di perangkat ini</div>
+                </div>
+                <div class="seg" role="group" aria-label="Mode tampilan">
+                  <button type="button" data-theme-choice="light">Terang</button>
+                  <button type="button" data-theme-choice="dark">Gelap</button>
+                </div>
+              </div>
+              <div class="sync-row">
+                <div class="grow">
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:13px;font-weight:800;color:var(--ink-2)">v1.2</span>
+                <span style="font-size:13px;font-weight:800;color:var(--ink-2)">v1.3</span>
               </div>
             </div>
 
@@ -630,7 +659,6 @@
           </div>
         </section>
 
-        <div style="text-align:center;font-size:12px;color:var(--ink-3);margin-top:28px">Catatan Keuangan &middot; <b>v1.2</b></div>
       </main>
     </div>
 
@@ -1380,12 +1408,54 @@
       });
 
       /* ================= FILTERS ================= */
-      document.querySelectorAll("[data-filter]").forEach(function(b){
-        b.addEventListener("click", function(){
-          document.querySelectorAll("[data-filter]").forEach(function(x){ x.classList.remove("on"); });
-          b.classList.add("on"); txFilter = b.getAttribute("data-filter"); renderTxList();
-        });
+      /* Tombol siklus tunggal — ketuk untuk berpindah ke pilihan berikutnya.
+         Periode: Harian → Mingguan → Bulanan → Harian lagi.
+         Jenis: Semua → Pemasukan → Pengeluaran → Semua lagi. */
+      var TX_PERIODS = [
+        {id:"harian",  label:"Harian",  icon:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><rect x="7.3" y="13.3" width="4.4" height="4.4" rx="1.1" fill="currentColor" stroke="none"/>'},
+        {id:"mingguan",label:"Mingguan",icon:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><rect x="5.8" y="13.4" width="12.4" height="3.8" rx="1.2" fill="currentColor" stroke="none"/>'},
+        {id:"bulanan", label:"Bulanan", icon:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="8" cy="17.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="17.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="16" cy="17.6" r="1.15" fill="currentColor" stroke="none"/>'}
+      ];
+      var TX_FILTERS = [
+        {id:"all", label:"Semua",      icon:'<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>'},
+        {id:"in",  label:"Pemasukan",  icon:'<path d="M12 3v10"/><path d="m8 9.5 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'},
+        {id:"out", label:"Pengeluaran",icon:'<path d="M12 13V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'}
+      ];
+      function cycleSvg(inner){
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
+      }
+      var CYCLE_CHEV = '<svg class="cyc-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9 4-4 4 4"/><path d="m8 15 4 4 4-4"/></svg>';
+      function cycleIndex(list, id){
+        for (var i=0;i<list.length;i++) if (list[i].id===id) return i;
+        return 0;
+      }
+      function renderCycleBtns(){
+        var p = TX_PERIODS[cycleIndex(TX_PERIODS, txPeriod)];
+        var pBtn = document.getElementById("txPeriodBtn");
+        if (pBtn){
+          pBtn.innerHTML = cycleSvg(p.icon) + "<span>" + p.label + "</span>" + CYCLE_CHEV;
+          pBtn.title = "Periode: " + p.label + " — ketuk untuk ganti periode";
+        }
+        var f = TX_FILTERS[cycleIndex(TX_FILTERS, txFilter)];
+        var fBtn = document.getElementById("txFilterBtn");
+        if (fBtn){
+          fBtn.innerHTML = cycleSvg(f.icon) + "<span>" + f.label + "</span>" + CYCLE_CHEV;
+          fBtn.title = "Jenis: " + f.label + " — ketuk untuk ganti jenis";
+        }
+      }
+      document.getElementById("txPeriodBtn").addEventListener("click", function(){
+        var next = TX_PERIODS[(cycleIndex(TX_PERIODS, txPeriod) + 1) % TX_PERIODS.length];
+        txPeriod = next.id;
+        renderCycleBtns();
+        renderTxList();
       });
+      document.getElementById("txFilterBtn").addEventListener("click", function(){
+        var next = TX_FILTERS[(cycleIndex(TX_FILTERS, txFilter) + 1) % TX_FILTERS.length];
+        txFilter = next.id;
+        renderCycleBtns();
+        renderTxList();
+      });
+      renderCycleBtns();
       document.querySelectorAll("[data-dfilter]").forEach(function(b){
         b.addEventListener("click", function(){
           document.querySelectorAll("[data-dfilter]").forEach(function(x){ x.classList.remove("on"); });
@@ -1393,12 +1463,7 @@
         });
       });
       document.getElementById("txSearch").addEventListener("input", renderTxList);
-      document.querySelectorAll("[data-txp]").forEach(function(b){
-        b.addEventListener("click", function(){
-          document.querySelectorAll("[data-txp]").forEach(function(x){ x.classList.remove("on"); });
-          b.classList.add("on"); txPeriod = b.getAttribute("data-txp"); renderTxList();
-        });
-      });
+
 
       /* ================= FILTER PERIODE LAPORAN ================= */
       document.querySelectorAll("[data-rep]").forEach(function(b){
@@ -1831,7 +1896,7 @@
       var snapSeen = { transactions:false, wallets:false, debts:false };
       var serverHasData = false, syncWriting = false, syncError = false;
       var SYNC_META = {
-        synced: {cls:"ok",   label:"Tersinkron",           chip:"Data sama di semua perangkat"},
+        synced: {cls:"ok",   label:"Tersinkron",           chip:""},
         waiting:{cls:"wait", label:"Menunggu data server", chip:"Server belum berisi data — menampilkan data perangkat ini"},
         failed: {cls:"err",  label:"Gagal — coba lagi",    chip:"Koneksi ke server gagal — data perangkat ini tetap aman"},
         syncing:{cls:"busy", label:"Menyinkronkan…",       chip:"Sedang terhubung ke server…"},
@@ -1863,8 +1928,11 @@
         if (chipB) chipB.textContent = meta.label;
         var chipT = document.querySelector(".sync-chip .sync-text");
         if (chipT && chipT.childNodes.length > 1) chipT.childNodes[chipT.childNodes.length-1].textContent = meta.chip;
+        /* tanpa teks keterangan (mis. saat Tersinkron) catatan di bawah status disembunyikan */
+        var noteWrap = document.querySelector(".local-note");
         var note = document.querySelector(".local-note span:last-child");
         if (note) note.textContent = meta.chip;
+        if (noteWrap) noteWrap.style.display = meta.chip ? "" : "none";
       }
       function nowSyncLabel(){
         var d = new Date();
@@ -1933,7 +2001,7 @@
           toast(SYNC.auto ? "Auto Sync nyala — tersinkron antarperangkat" : "Auto Sync dimatikan");
         }
         else if (act === "backup"){
-          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.2", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
+          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.3", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
           var blob = new Blob([payload], {type:"application/json"});
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
@@ -1952,12 +2020,50 @@
         else if (act === "account"){ toast("Akun sinkron: nauvalhe23@gmail.com"); }
       });
 
+      /* ================= MODE TAMPILAN (Gelap / Terang) ================= */
+      /* Pilihan tersimpan di localStorage ("bukukas-theme") dan diterapkan lagi
+         saat halaman dibuka — skrip kecil di <head> memasangnya lebih awal
+         supaya tidak ada kedipan tema. Tanpa pilihan tersimpan, tema mengikuti
+         preferensi sistem perangkat. */
+      var THEME_KEY = "bukukas-theme";
+      function effectiveTheme(){
+        var t = document.documentElement.getAttribute("data-theme");
+        if (t === "dark" || t === "light") return t;
+        return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      }
+      function renderThemeChoice(){
+        var t = effectiveTheme();
+        document.querySelectorAll("[data-theme-choice]").forEach(function(b){
+          b.classList.toggle("on", b.getAttribute("data-theme-choice") === t);
+        });
+      }
+      function setTheme(t){
+        if (t !== "dark" && t !== "light") return;
+        document.documentElement.setAttribute("data-theme", t);
+        try{ localStorage.setItem(THEME_KEY, t); }catch(e){ /* penyimpanan tidak tersedia */ }
+        renderThemeChoice();
+      }
+      document.querySelectorAll("[data-theme-choice]").forEach(function(b){
+        b.addEventListener("click", function(){
+          var t = b.getAttribute("data-theme-choice");
+          setTheme(t);
+          toast(t === "dark" ? "Mode gelap aktif" : "Mode terang aktif");
+        });
+      });
+      (function initTheme(){
+        var saved = null;
+        try{ saved = localStorage.getItem(THEME_KEY); }catch(e){}
+        if (saved === "dark" || saved === "light") document.documentElement.setAttribute("data-theme", saved);
+        else if (!document.documentElement.getAttribute("data-theme")) document.documentElement.setAttribute("data-theme", effectiveTheme());
+        renderThemeChoice();
+      })();
+
       /* ================= INIT ================= */
       buildNav();
       renderAll();
     </script>
 
-    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.2 ======== -->
+    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.3 ======== -->
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
     <script>
