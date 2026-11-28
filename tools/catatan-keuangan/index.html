@@ -51,25 +51,13 @@
       .content{flex:1;min-width:0;min-height:0;padding:26px 28px 60px;width:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
       .bottomnav{display:none}
 
-      /* ---------- Toggle perangkat (satu tampilan, seperti rajastok.com) ---------- */
-      .preview-bar{position:sticky;top:0;z-index:70;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-      .device-toggle{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px;max-width:100%}
-      .device-toggle button{border:0;background:transparent;padding:0 16px;height:38px;min-height:38px;border-radius:999px;font-weight:700;font-size:13.5px;color:var(--ink-2);display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-      .device-toggle button svg{flex:0 0 auto}
-      .device-toggle button.on{background:var(--brand);color:#fff;box-shadow:var(--shadow)}
-      .device-toggle button .px{font-weight:600;opacity:.75;font-size:12px}
-      .stage{padding:20px 12px 34px;display:flex;justify-content:center}
-      .stage-sizer{position:relative;flex:0 0 auto}
-      .device-shell{position:relative;background:var(--bg);border:1px solid var(--line);box-shadow:0 18px 50px -18px rgba(16,40,32,.35);overflow:hidden;transform-origin:top left}
-      .device-shell[data-device="mobile"]{border-radius:30px;border-width:2px}
-      .device-shell[data-device="tablet"]{border-radius:24px}
-      .device-shell[data-device="desktop"]{border-radius:16px}
-      @media (max-width:520px){
-        .preview-bar{padding:8px 8px}
-        .device-toggle button{padding:0 11px;font-size:12.5px}
-        .device-toggle button .px{display:none}
-        .stage{padding:12px 6px 24px}
-      }
+      /* ---------- Aplikasi responsif penuh (tanpa bingkai perangkat) ---------- */
+      html,body{height:100%}
+      body{height:100dvh;overflow:hidden}
+      .content{max-width:1280px;margin:0 auto}
+      .local-note{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:-4px 0 16px;line-height:1.45}
+      .local-note .ln-dot{width:8px;height:8px;border-radius:50%;background:var(--brand);flex:0 0 8px}
+      @media (min-width:1024px){ .local-note{display:none} }
 
       /* ---------- Header ---------- */
       .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
@@ -290,85 +278,78 @@
       .sync-hist-row b{font-size:13.5px;display:block}
       .sync-hist-row span.sub{font-size:12px;color:var(--ink-3);display:block;margin-top:1px}
 
-      /* ---------- Layout per perangkat (dikendalikan toggle, bukan lebar jendela) ---------- */
-      /* MOBILE 360px — persis tampilan asli di HP: tanpa sidebar, navigasi bawah + tombol + melayang */
-      .device-shell[data-device="mobile"] .sidebar{display:none}
-      .device-shell[data-device="mobile"] .content{padding:18px 16px 118px}
-      .device-shell[data-device="mobile"] .span-4,.device-shell[data-device="mobile"] .span-5,.device-shell[data-device="mobile"] .span-6,.device-shell[data-device="mobile"] .span-7,.device-shell[data-device="mobile"] .span-8{grid-column:span 12}
-      .device-shell[data-device="mobile"] .grid{gap:12px}
-      .device-shell[data-device="mobile"] .card{padding:16px}
-      .device-shell[data-device="mobile"] .topbar{gap:8px 6px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
-      .device-shell[data-device="mobile"] .topbar>div:first-child{flex:1 1 100%;min-width:0}
-      .device-shell[data-device="mobile"] .topbar h1{font-size:21px}
-      .device-shell[data-device="mobile"] .month-nav{margin-left:0;flex:0 1 auto;min-width:0;justify-content:flex-start;padding:2px;gap:1px;flex-wrap:nowrap}
-      .device-shell[data-device="mobile"] .month-nav button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
-      .device-shell[data-device="mobile"] .month-nav button svg{width:14px;height:14px}
-      .device-shell[data-device="mobile"] .month-nav .m-label{min-width:0;flex:0 1 auto;font-size:11px;letter-spacing:-.02em;white-space:nowrap;padding:0 2px}
-      .device-shell[data-device="mobile"] .m-long{display:none}
-      .device-shell[data-device="mobile"] .m-short{display:inline}
-      .device-shell[data-device="mobile"] .tx-icon-filters{gap:3px;flex:0 0 auto;flex-wrap:nowrap;margin-left:auto}
-      .device-shell[data-device="mobile"] .iseg{padding:2px;gap:1px;flex-wrap:nowrap}
-      .device-shell[data-device="mobile"] .iseg button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
-      .device-shell[data-device="mobile"] .iseg button svg{width:14px;height:14px}
-      .device-shell[data-device="tablet"] .iseg button{width:31px}
-      .device-shell[data-device="tablet"] .month-nav .m-label{min-width:196px}
-      .device-shell[data-device="mobile"] .balance-card{gap:12px;padding:18px 16px}
-      .device-shell[data-device="mobile"] .balance-card .big{font-size:29px}
-      .device-shell[data-device="mobile"] .balance-mini{gap:14px;flex-wrap:wrap}
-      .device-shell[data-device="mobile"] .balance-mini .val{font-size:14.5px}
-      .device-shell[data-device="mobile"] .balance-mini .lbl{font-size:11px}
-      .device-shell[data-device="mobile"] .btn-add{display:none}
-      .device-shell[data-device="mobile"] .bottomnav{display:flex;position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px 10px;z-index:40;justify-content:space-around}
-      .device-shell[data-device="mobile"] .bottomnav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--ink-3);padding:6px 2px;border-radius:10px;flex:1 1 0;min-width:0;min-height:44px}
-      .device-shell[data-device="mobile"] .bottomnav button.active{color:var(--brand-dark)}
-      .device-shell[data-device="mobile"] .fab{display:grid;place-items:center;position:absolute;right:16px;bottom:88px;width:56px;height:56px;min-height:56px;border-radius:50%;background:var(--brand);color:#fff;border:0;box-shadow:0 10px 24px -6px rgba(10,80,60,.5);z-index:41}
-      .device-shell[data-device="mobile"] .toolbar{gap:8px}
-      .device-shell[data-device="mobile"] .seg{max-width:100%;overflow:hidden}
-      .device-shell[data-device="mobile"] .seg button{padding:0 12px}
-      .device-shell[data-device="mobile"] .search{min-width:0;flex:1 1 100%}
-      .device-shell[data-device="mobile"] .sync-row{flex-wrap:wrap}
-      .device-shell[data-device="mobile"] .sync-btns .btn-solid,.device-shell[data-device="mobile"] .sync-btns .btn-ghost{flex:1 1 100%}
-      .device-shell[data-device="mobile"] .debt-card{grid-column:span 12}
-      .device-shell[data-device="mobile"] .bars{gap:8px}
-      .device-shell[data-device="mobile"] .bar-pair i{width:12px}
-      .device-shell[data-device="mobile"] .donut-wrap{justify-content:center}
-      /* TABLET 768px — sidebar ikon ramping */
-      .device-shell[data-device="tablet"] .sidebar{width:78px;flex:0 0 78px;padding:18px 10px}
-      .device-shell[data-device="tablet"] .brand{justify-content:center;padding:4px 0 16px}
-      .device-shell[data-device="tablet"] .brand .brand-text{display:none}
-      .device-shell[data-device="tablet"] .nav-btn{justify-content:center;padding:11px 0}
-      .device-shell[data-device="tablet"] .nav-btn .nav-label{display:none}
-      .device-shell[data-device="tablet"] .sync-chip{justify-content:center;padding:10px 0}
-      .device-shell[data-device="tablet"] .sync-chip .sync-text{display:none}
-      .device-shell[data-device="tablet"] .content{padding:22px 20px 50px}
-      .device-shell[data-device="tablet"] .span-5,.device-shell[data-device="tablet"] .span-7{grid-column:span 12}
-      .device-shell[data-device="tablet"] .span-4,.device-shell[data-device="tablet"] .span-6,.device-shell[data-device="tablet"] .span-8{grid-column:span 6}
-      .device-shell[data-device="tablet"] .topbar h1{font-size:22px}
-      .device-shell[data-device="tablet"] .balance-card .big{font-size:30px}
-      /* Modal mengikuti mode perangkat aktif */
-      body[data-device="mobile"] .scrim{place-items:end center;padding:0}
-      body[data-device="mobile"] .sheet{max-width:360px;border-radius:20px 20px 0 0}
-      body[data-device="tablet"] .sheet,body[data-device="desktop"] .sheet{border-radius:20px}
-      body[data-device="tablet"] .scrim,body[data-device="desktop"] .scrim{place-items:center;padding:20px}
-      body[data-device="mobile"] .toast{bottom:24px}
-
+      /* ---------- Layout responsif (otomatis mengikuti lebar layar) ---------- */
       .fab{display:none}
+      /* HP (<720px) — seperti aplikasi asli di HP: tanpa sidebar, navigasi bawah + tombol + melayang */
+      @media (max-width:719px){
+        .sidebar{display:none}
+        .content{padding:18px 16px 118px}
+        .span-4,.span-5,.span-6,.span-7,.span-8{grid-column:span 12}
+        .grid{gap:12px}
+        .card{padding:16px}
+        .topbar{gap:8px 6px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+        .topbar>div:first-child{flex:1 1 100%;min-width:0}
+        .topbar h1{font-size:21px}
+        .month-nav{margin-left:0;flex:0 1 auto;min-width:0;justify-content:flex-start;padding:2px;gap:1px;flex-wrap:nowrap}
+        .month-nav button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
+        .month-nav button svg{width:14px;height:14px}
+        .month-nav .m-label{min-width:0;flex:0 1 auto;font-size:11px;letter-spacing:-.02em;white-space:nowrap;padding:0 2px}
+        .m-long{display:none}
+        .m-short{display:inline}
+        .tx-icon-filters{gap:3px;flex:0 0 auto;flex-wrap:nowrap;margin-left:auto}
+        .iseg{padding:2px;gap:1px;flex-wrap:nowrap}
+        .iseg button{width:22px;height:28px;min-height:28px;flex:0 0 22px}
+        .iseg button svg{width:14px;height:14px}
+        .balance-card{gap:12px;padding:18px 16px}
+        .balance-card .big{font-size:29px}
+        .balance-mini{gap:14px;flex-wrap:wrap}
+        .balance-mini .val{font-size:14.5px}
+        .balance-mini .lbl{font-size:11px}
+        .btn-add{display:none}
+        .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(10px + env(safe-area-inset-bottom));z-index:40;justify-content:space-around}
+        .bottomnav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--ink-3);padding:6px 2px;border-radius:10px;flex:1 1 0;min-width:0;min-height:44px}
+        .bottomnav button.active{color:var(--brand-dark)}
+        .fab{display:grid;place-items:center;position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:56px;border-radius:50%;background:var(--brand);color:#fff;border:0;box-shadow:0 10px 24px -6px rgba(10,80,60,.5);z-index:41}
+        .toolbar{gap:8px}
+        .seg{max-width:100%;overflow:hidden}
+        .seg button{padding:0 12px}
+        .search{min-width:0;flex:1 1 100%}
+        .sync-row{flex-wrap:wrap}
+        .sync-btns .btn-solid,.sync-btns .btn-ghost{flex:1 1 100%}
+        .debt-card{grid-column:span 12}
+        .bars{gap:8px}
+        .bar-pair i{width:12px}
+        .donut-wrap{justify-content:center}
+        .local-note{margin-top:0}
+      }
+      /* Tablet (720-1023px) — sidebar ikon ramping */
+      @media (min-width:720px) and (max-width:1023px){
+        .sidebar{width:78px;flex:0 0 78px;padding:18px 10px}
+        .brand{justify-content:center;padding:4px 0 16px}
+        .brand .brand-text{display:none}
+        .nav-btn{justify-content:center;padding:11px 0}
+        .nav-btn .nav-label{display:none}
+        .sync-chip{justify-content:center;padding:10px 0}
+        .sync-chip .sync-text{display:none}
+        .content{padding:22px 20px 50px}
+        .span-5,.span-7{grid-column:span 12}
+        .span-4,.span-6,.span-8{grid-column:span 6}
+        .topbar h1{font-size:22px}
+        .balance-card .big{font-size:30px}
+        .iseg button{width:31px}
+        .month-nav .m-label{min-width:196px}
+      }
+      /* Modal: di layar lebar tampil di tengah, bukan lembar bawah */
+      @media (min-width:720px){
+        .scrim{place-items:center;padding:20px}
+        .sheet{border-radius:20px}
+      }
       @media (prefers-reduced-motion: reduce){
         *{transition:none !important;animation:none !important}
       }
     </style>
   </head>
-  <body data-device="mobile">
-    <div class="preview-bar">
-      <div class="device-toggle" role="tablist" aria-label="Ukuran perangkat">
-        <button type="button" class="on" data-device-btn="mobile" role="tab" aria-selected="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>Mobile <span class="px">360px</span></button>
-        <button type="button" data-device-btn="tablet" role="tab" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>Tablet <span class="px">768px</span></button>
-        <button type="button" data-device-btn="desktop" role="tab" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Desktop <span class="px">1280px</span></button>
-      </div>
-    </div>
-    <div class="stage" id="stage">
-      <div class="stage-sizer" id="stageSizer">
-        <div class="device-shell" id="deviceShell" data-device="mobile">
+  <body>
     <div class="shell">
       <!-- ============ SIDEBAR (desktop) ============ -->
       <aside class="sidebar">
@@ -382,7 +363,7 @@
         <div class="side-foot">
           <div class="sync-chip">
             <span class="sync-dot" aria-hidden="true"></span>
-            <div class="sync-text"><b>November 2026</b>35 transaksi</div>
+            <div class="sync-text"><b>Tersimpan di perangkat ini</b>Belum tersinkron antarperangkat</div>
           </div>
         </div>
       </aside>
@@ -415,6 +396,8 @@
             Catat Transaksi
           </button>
         </div>
+
+        <div class="local-note" role="note"><span class="ln-dot" aria-hidden="true"></span><span>Data tersimpan otomatis di perangkat ini &middot; belum tersinkron antarperangkat</span></div>
 
         <!-- ======== VIEW: BERANDA ======== -->
         <section class="view" id="view-beranda">
@@ -642,14 +625,11 @@
       </main>
     </div>
 
-    <!-- bottom nav + tombol + (mode Mobile, seperti aplikasi asli di HP) -->
+    <!-- bottom nav + tombol + (tampilan HP) -->
     <nav class="bottomnav" id="bottomNav" aria-label="Navigasi utama"></nav>
     <button class="fab" id="fabBtn" aria-label="Catat transaksi">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-        </div>
-      </div>
-    </div>
 
     <!-- ======== MODAL: TRANSAKSI ======== -->
     <div class="scrim" id="txModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
@@ -850,6 +830,38 @@
         {id:4, kind:"piutang", name:"Rudi Hartono",   note:"Utang pulsa & paket data", total:150000, paid:150000, due:"2026-11-20"}
       ];
 
+      /* ================= PENYIMPANAN LOKAL (localStorage) ================= */
+      /* Setiap perubahan data otomatis disimpan ke perangkat ini dan dimuat
+         lagi saat halaman dibuka/di-refresh, jadi catatan tidak hilang. */
+      var STORE_KEY = "bukukas-data-v1";
+      function saveData(){
+        try{
+          localStorage.setItem(STORE_KEY, JSON.stringify({
+            transactions: TRANSACTIONS, wallets: WALLETS, debts: DEBTS,
+            budgets: BUDGETS, goals: GOALS, txSeq: txSeq, debtSeq: debtSeq
+          }));
+        }catch(e){ /* penyimpanan tidak tersedia — data tetap berjalan di memori */ }
+      }
+      function loadData(){
+        try{
+          var raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return;
+          var d = JSON.parse(raw);
+          if (!d) return;
+          if (Array.isArray(d.transactions)) TRANSACTIONS = d.transactions;
+          if (Array.isArray(d.wallets) && d.wallets.length) WALLETS = d.wallets;
+          if (Array.isArray(d.debts)) DEBTS = d.debts;
+          if (Array.isArray(d.budgets) && d.budgets.length) BUDGETS = d.budgets;
+          if (Array.isArray(d.goals) && d.goals.length) GOALS = d.goals;
+          if (typeof d.txSeq === "number" && d.txSeq > txSeq) txSeq = d.txSeq;
+          if (typeof d.debtSeq === "number" && d.debtSeq > debtSeq) debtSeq = d.debtSeq;
+          /* jaga id tetap unik walau data simpanan lama */
+          TRANSACTIONS.forEach(function(t){ if (t.id > txSeq) txSeq = t.id; });
+          DEBTS.forEach(function(x){ if (x.id > debtSeq) debtSeq = x.id; });
+        }catch(e){ /* data simpanan rusak — pakai data awal */ }
+      }
+      loadData();
+
       /* ================= HELPERS ================= */
       var MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
       var DAYS = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -914,8 +926,7 @@
       }
 
       /* ================= NAV ================= */
-      /* Satu aplikasi yang sama untuk semua ukuran — toggle perangkat hanya
-         mengubah lebar bingkai + layout di dalamnya, bukan halaman lain. */
+      /* Satu aplikasi responsif yang sama untuk semua ukuran layar. */
       var NAV = [
         {id:"beranda",  label:"Beranda",   sub:"Ringkasan keuanganmu bulan ini", icon:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22v-8h6v8"/>'},
         {id:"transaksi",label:"Transaksi", sub:"Semua catatan pemasukan & pengeluaran", icon:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/>'},
@@ -947,44 +958,6 @@
         if (cEl) cEl.scrollTop = 0;
       }
 
-      /* ================= TOGGLE PERANGKAT ================= */
-      var DEVICE_SIZES = {
-        mobile:  {w:360,  h:760},
-        tablet:  {w:768,  h:820},
-        desktop: {w:1280, h:860}
-      };
-      var deviceMode = "mobile";
-      function fitStage(){
-        var stage = document.getElementById("stage");
-        var sizer = document.getElementById("stageSizer");
-        var shellEl = document.getElementById("deviceShell");
-        if (!stage || !sizer || !shellEl) return;
-        var size = DEVICE_SIZES[deviceMode];
-        var avail = stage.clientWidth - 24;
-        if (avail <= 0) avail = size.w;
-        var scale = Math.min(1, avail / size.w);
-        shellEl.style.width = size.w + "px";
-        shellEl.style.height = size.h + "px";
-        shellEl.style.transform = "scale(" + scale + ")";
-        sizer.style.width = Math.round(size.w * scale) + "px";
-        sizer.style.height = Math.round(size.h * scale) + "px";
-      }
-      function setDevice(mode){
-        if (!DEVICE_SIZES[mode]) mode = "mobile";
-        deviceMode = mode;
-        document.getElementById("deviceShell").setAttribute("data-device", mode);
-        document.body.setAttribute("data-device", mode);
-        document.querySelectorAll("[data-device-btn]").forEach(function(b){
-          var on = b.getAttribute("data-device-btn") === mode;
-          b.classList.toggle("on", on);
-          b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        fitStage();
-      }
-      document.querySelectorAll("[data-device-btn]").forEach(function(b){
-        b.addEventListener("click", function(){ setDevice(b.getAttribute("data-device-btn")); });
-      });
-      window.addEventListener("resize", fitStage);
       document.addEventListener("click", function(e){
         var g = e.target.closest("[data-goto]");
         if (g){ goto(g.getAttribute("data-goto")); }
@@ -1309,7 +1282,8 @@
       }
 
       function renderAll(){
-        document.getElementById("dayLabel").textContent = fmtDate(txDayISO);
+        saveData();
+        document.getElementById("dayLabel").innerHTML = '<span class="m-long">' + esc(fmtDate(txDayISO)) + '</span><span class="m-short">' + esc(fmtShort(new Date(txDayISO + "T00:00:00"))) + '</span>';
         renderDashboard(); renderTxList(); renderDebts(); renderReport(); renderWallets(); renderSync();
       }
 
@@ -1680,8 +1654,6 @@
       /* ================= INIT ================= */
       buildNav();
       renderAll();
-      setDevice("mobile");
-      requestAnimationFrame(fitStage);
     </script>
   </body>
 </html>
