@@ -322,19 +322,19 @@
           }, 95);
         }
         var subLinks = document.querySelectorAll('.subtool[href]');
+        /* Android: jadikan tautan subtool sebagai tautan intent langsung ke
+           aplikasi Muse utama (com.facebook.aura), supaya ketukan membuka
+           aplikasi tanpa pilihan 2 Muse dan tanpa perantara JavaScript.
+           Kalau paket tidak ada, fallback membuka tautan https biasa.
+           Desktop tidak kena: tetap tautan web. */
+        if (/Android/i.test(navigator.userAgent)) {
+          for (var s = 0; s < subLinks.length; s++) {
+            var iu = subLinks[s].getAttribute('data-intent');
+            if (iu) { subLinks[s].setAttribute('href', iu); subLinks[s].removeAttribute('target'); }
+          }
+        }
         for (var s = 0; s < subLinks.length; s++) {
-          subLinks[s].addEventListener('click', function (ev) {
-            logActivity(this.getAttribute('data-log') || 'Hub Tools');
-            /* Android: buka langsung aplikasi Muse utama (com.facebook.aura).
-               Tanpa ini, HP yang punya 2 aplikasi Muse (asli + klon Dual Apps)
-               selalu menampilkan pilihan aplikasi. Intent eksplisit ke paket
-               utama melewati pilihan itu; kalau paket tidak ada, fallback
-               membuka tautan https biasa. Desktop tidak kena: tetap tautan web. */
-            if (/Android/i.test(navigator.userAgent)) {
-              var intentUrl = this.getAttribute('data-intent');
-              if (intentUrl) { ev.preventDefault(); window.location.href = intentUrl; }
-            }
-          });
+          subLinks[s].addEventListener('click', function () { logActivity(this.getAttribute('data-log') || 'Hub Tools'); });
         }
         var openers = document.querySelectorAll('[data-open]');
         for (var o = 0; o < openers.length; o++) {
