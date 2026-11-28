@@ -609,7 +609,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:13px;font-weight:800;color:var(--ink-2)">v1.0</span>
+                <span style="font-size:13px;font-weight:800;color:var(--ink-2)">v1.1</span>
               </div>
             </div>
 
@@ -624,7 +624,7 @@
           </div>
         </section>
 
-        <div style="text-align:center;font-size:12px;color:var(--ink-3);margin-top:28px">Catatan Keuangan &middot; <b>v1.0</b></div>
+        <div style="text-align:center;font-size:12px;color:var(--ink-3);margin-top:28px">Catatan Keuangan &middot; <b>v1.1</b></div>
       </main>
     </div>
 
@@ -833,6 +833,32 @@
         {id:4, kind:"piutang", name:"Rudi Hartono",   note:"Utang pulsa & paket data", total:150000, paid:150000, due:"2026-11-20"}
       ];
 
+      /* ================= NORMALISASI KATEGORI ================= */
+      /* Kategori dari server/lama bisa berupa nama tampilan, bukan kode.
+         Petakan ke kode resmi; yang tidak dikenal jatuh ke "lainnya"
+         supaya tidak pernah undefined dan tidak mematikan render. */
+      var CAT_ALIAS = {
+        "Makan dan Minum": "makan_minum",
+        "belanja kebutuhan": "belanja_kebutuhan",
+        "Transportasi": "transport",
+        "Jajan": "jajan",
+        "makan with keluarga": "makan_keluarga",
+        "time with heart": "time_heart"
+      };
+      function normalizeCat(cat){
+        if (cat && CATS[cat]) return cat;
+        if (cat && CAT_ALIAS[cat]) return CAT_ALIAS[cat];
+        return "lainnya";
+      }
+      function catDef(cat){
+        return CATS[normalizeCat(cat)] || CATS["lainnya"];
+      }
+      function normalizeTxCats(list){
+        if (!Array.isArray(list)) return list;
+        list.forEach(function(t){ if (t) t.cat = normalizeCat(t.cat); });
+        return list;
+      }
+
       /* ================= PENYIMPANAN LOKAL (localStorage) ================= */
       /* Setiap perubahan data otomatis disimpan ke perangkat ini dan dimuat
          lagi saat halaman dibuka/di-refresh, jadi catatan tidak hilang. */
@@ -851,7 +877,7 @@
           if (!raw) return;
           var d = JSON.parse(raw);
           if (!d) return;
-          if (Array.isArray(d.transactions)) TRANSACTIONS = d.transactions;
+          if (Array.isArray(d.transactions)) TRANSACTIONS = normalizeTxCats(d.transactions);
           if (Array.isArray(d.wallets) && d.wallets.length) WALLETS = d.wallets;
           if (Array.isArray(d.debts)) DEBTS = d.debts;
           if (Array.isArray(d.budgets) && d.budgets.length) BUDGETS = d.budgets;
@@ -903,11 +929,11 @@
       }
       function walletName(id){ for (var i=0;i<WALLETS.length;i++) if (WALLETS[i].id===id) return WALLETS[i].name; return id; }
       function iconSvg(cat, size){
-        var c = CATS[cat];
+        var c = catDef(cat);
         return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+c.icon+'</svg>';
       }
       function txIcon(cat){
-        var c = CATS[cat];
+        var c = catDef(cat);
         return '<div class="tx-ic" style="background:'+c.color+'">'+iconSvg(cat,20)+'</div>';
       }
       function monthTxs(y,m){
@@ -991,7 +1017,7 @@
           var R = 62, C = 2*Math.PI*R, off = 0, segs = "";
           entries.forEach(function(e){
             var frac = e.amt/totalOut, len = Math.max(frac*C - 3, 0);
-            segs += '<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="'+CATS[e.cat].color+'" stroke-width="24" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 80 80)"/>';
+            segs += '<circle cx="80" cy="80" r="'+R+'" fill="none" stroke="'+catDef(e.cat).color+'" stroke-width="24" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 80 80)"/>';
             off += frac*C;
           });
           donutEl.innerHTML = '<svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Grafik pengeluaran per kategori">'+segs+
@@ -999,7 +1025,7 @@
             '<text x="80" y="96" text-anchor="middle" font-size="15" fill="var(--ink)" font-weight="800">'+rpShort(totalOut)+'</text></svg>';
           legendEl.innerHTML = entries.map(function(e){
             var pct = Math.round(e.amt/totalOut*100);
-            return '<div class="li"><span class="sw" style="background:'+CATS[e.cat].color+'"></span>'+esc(CATS[e.cat].name)+'<span class="amt num">'+rp(e.amt)+'</span><span class="pct num">'+pct+'%</span></div>';
+            return '<div class="li"><span class="sw" style="background:'+catDef(e.cat).color+'"></span>'+esc(catDef(e.cat).name)+'<span class="amt num">'+rp(e.amt)+'</span><span class="pct num">'+pct+'%</span></div>';
           }).join("");
         }
 
@@ -1009,7 +1035,7 @@
           var pct = Math.min(Math.round(spent/b.limit*100), 100);
           var cls = spent > b.limit ? "over" : (pct >= 80 ? "warn" : "");
           var note = spent > b.limit ? "Lewat " + rp(spent-b.limit) : "Sisa " + rp(b.limit-spent);
-          return '<div class="budget-row"><div class="top"><b>'+esc(CATS[b.cat].name)+'</b><span class="num">'+rp(spent)+' / '+rp(b.limit)+'</span></div>'+
+          return '<div class="budget-row"><div class="top"><b>'+esc(catDef(b.cat).name)+'</b><span class="num">'+rp(spent)+' / '+rp(b.limit)+'</span></div>'+
                  '<div class="bar '+cls+'"><i style="width:'+pct+'%"></i></div>'+
                  '<div style="font-size:12px;color:var(--ink-3);margin-top:5px">'+note+' · '+pct+'% terpakai</div></div>';
         }).join("");
@@ -1036,7 +1062,7 @@
       }
 
       function txRow(t){
-        var c = CATS[t.cat];
+        var c = catDef(t.cat);
         return '<div class="tx">'+txIcon(t.cat)+
           '<div class="tx-main"><b>'+esc(t.note || c.name)+'</b><span>'+esc(c.name)+' · '+esc(walletName(t.wallet))+' · '+t.date.slice(8,10)+' '+MONTHS[parseInt(t.date.slice(5,7),10)-1]+'</span></div>'+
           '<div class="tx-amt num '+(t.type==="in"?"amt-in":"amt-out")+'">'+(t.type==="in"?"+":"−")+' '+rp(t.amount)+'</div>'+
@@ -1075,7 +1101,7 @@
         var list = TRANSACTIONS.filter(function(t){
           if (t.date < range.from || t.date > range.to) return false;
           if (txFilter!=="all" && t.type!==txFilter) return false;
-          if (q && (t.note+" "+CATS[t.cat].name).toLowerCase().indexOf(q)===-1) return false;
+          if (q && (t.note+" "+catDef(t.cat).name).toLowerCase().indexOf(q)===-1) return false;
           return true;
         });
         var s = sums(list);
@@ -1237,7 +1263,7 @@
         var totalOut = entries.reduce(function(a,e){ return a+e.amt; },0) || 1;
         document.getElementById("reportCats").innerHTML = entries.length ? entries.map(function(e){
           var pct = Math.round(e.amt/totalOut*100);
-          return '<div class="budget-row"><div class="top"><b>'+esc(CATS[e.cat].name)+'</b><span class="num">'+rp(e.amt)+' · '+pct+'%</span></div><div class="bar"><i style="width:'+pct+'%;background:'+CATS[e.cat].color+'"></i></div></div>';
+          return '<div class="budget-row"><div class="top"><b>'+esc(catDef(e.cat).name)+'</b><span class="num">'+rp(e.amt)+' · '+pct+'%</span></div><div class="bar"><i style="width:'+pct+'%;background:'+catDef(e.cat).color+'"></i></div></div>';
         }).join("") : '<div class="empty">Belum ada pengeluaran pada periode ini.</div>';
 
         var avgDay = Math.round(s.out / days);
@@ -1246,7 +1272,7 @@
           '<div class="budget-row"><div class="top"><span>Total pemasukan</span><b class="num" style="color:var(--in)">'+rp(s.in)+'</b></div></div>'+
           '<div class="budget-row"><div class="top"><span>Total pengeluaran</span><b class="num" style="color:var(--out)">'+rp(s.out)+'</b></div></div>'+
           '<div class="budget-row"><div class="top"><span>Selisih</span><b class="num">'+((s.in-s.out<0)?"−":"")+rp(Math.abs(s.in-s.out))+'</b></div></div>'+
-          (entries.length ? '<div class="budget-row"><div class="top"><span>Kategori terbesar</span><b class="num">'+esc(CATS[entries[0].cat].name)+' · '+rp(entries[0].amt)+'</b></div></div>' : '')+
+          (entries.length ? '<div class="budget-row"><div class="top"><span>Kategori terbesar</span><b class="num">'+esc(catDef(entries[0].cat).name)+' · '+rp(entries[0].amt)+'</b></div></div>' : '')+
           '<div class="budget-row"><div class="top"><span>Rata-rata pengeluaran / hari</span><b class="num">'+rp(avgDay)+'</b></div></div>'+
           '<div class="budget-row"><div class="top"><span>Jumlah transaksi</span><b class="num">'+list.length+' catatan</b></div></div>';
       }
@@ -1277,19 +1303,27 @@
         }).join("");
         var html = '<div style="font-size:12.5px;font-weight:800;color:var(--ink-3);margin:8px 0 2px">PEMASUKAN</div>';
         Object.keys(CATS).filter(function(k){ return CATS[k].type==="in"; }).forEach(function(k){
-          html += '<div class="tx">'+txIcon(k)+'<div class="tx-main"><b>'+esc(CATS[k].name)+'</b></div></div>';
+          html += '<div class="tx">'+txIcon(k)+'<div class="tx-main"><b>'+esc(catDef(k).name)+'</b></div></div>';
         });
         html += '<div style="font-size:12.5px;font-weight:800;color:var(--ink-3);margin:12px 0 2px">PENGELUARAN</div>';
         Object.keys(CATS).filter(function(k){ return CATS[k].type==="out"; }).forEach(function(k){
-          html += '<div class="tx">'+txIcon(k)+'<div class="tx-main"><b>'+esc(CATS[k].name)+'</b></div></div>';
+          html += '<div class="tx">'+txIcon(k)+'<div class="tx-main"><b>'+esc(catDef(k).name)+'</b></div></div>';
         });
         document.getElementById("catList").innerHTML = html;
       }
 
       function renderAll(){
-        saveData();
-        document.getElementById("dayLabel").innerHTML = '<span class="m-long">' + esc(fmtDate(txDayISO)) + '</span><span class="m-short">' + esc(fmtShort(new Date(txDayISO + "T00:00:00"))) + '</span>';
-        renderDashboard(); renderTxList(); renderDebts(); renderReport(); renderWallets(); renderSync();
+        try{ saveData(); }catch(e){ console.error(e); }
+        try{
+          document.getElementById("dayLabel").innerHTML = '<span class="m-long">' + esc(fmtDate(txDayISO)) + '</span><span class="m-short">' + esc(fmtShort(new Date(txDayISO + "T00:00:00"))) + '</span>';
+        }catch(e){ console.error(e); }
+        try{ renderDashboard(); }catch(e){ console.error(e); }
+        try{ renderTxList(); }catch(e){ console.error(e); }
+        try{ renderDebts(); }catch(e){ console.error(e); }
+        try{ renderReport(); }catch(e){ console.error(e); }
+        try{ renderWallets(); }catch(e){ console.error(e); }
+        /* renderSync HARUS selalu tercapai walau render lain error */
+        try{ renderSync(); }catch(e){ console.error(e); }
       }
 
       /* ================= DAY NAV (pemilih harian) ================= */
@@ -1398,6 +1432,7 @@
       }
       function renderFormCats(){
         var allKeys = Object.keys(CATS).filter(function(k){ return CATS[k].type===formType; });
+        formCat = normalizeCat(formCat);
         if (allKeys.indexOf(formCat)===-1) formCat = allKeys[0];
         /* Satu daftar kategori saja — tidak ada daftar terpisah. Kategori yang
            pernah dipakai tampil lebih dulu (paling baru dipakai di depan), lalu
@@ -1406,8 +1441,10 @@
            ketikan, atau kategori dari judul yang cocok, yang tampil. */
         var seen = {}, histOrder = [];
         sortedTxs().forEach(function(t){
-          if (t.type!==formType || seen[t.cat]) return;
-          seen[t.cat] = 1; histOrder.push(t.cat);
+          var nc = normalizeCat(t.cat);
+          if (t.type!==formType || seen[nc]) return;
+          if (catDef(nc).type!==formType) return;
+          seen[nc] = 1; histOrder.push(nc);
         });
         var keys = histOrder.concat(allKeys.filter(function(k){ return !seen[k]; }));
         var tInput = document.getElementById("fTitle");
@@ -1418,14 +1455,14 @@
             if (h.title.toLowerCase().indexOf(q)!==-1) fromTitles[h.cat] = 1;
           });
           var filtered = keys.filter(function(k){
-            return CATS[k].name.toLowerCase().indexOf(q)!==-1 || !!fromTitles[k];
+            return catDef(k).name.toLowerCase().indexOf(q)!==-1 || !!fromTitles[k] || !!fromTitles[normalizeCat(k)];
           });
           if (filtered.length) keys = filtered;
         }
         /* kategori yang sedang terpilih selalu ikut tampil */
         if (keys.indexOf(formCat)===-1) keys = [formCat].concat(keys);
         document.getElementById("fCats").innerHTML = keys.map(function(k){
-          return '<button type="button" class="cat-chip'+(k===formCat?" on":"")+'" data-cat="'+k+'">'+esc(CATS[k].name)+'</button>';
+          return '<button type="button" class="cat-chip'+(k===formCat?" on":"")+'" data-cat="'+k+'">'+esc(catDef(k).name)+'</button>';
         }).join("");
         document.querySelectorAll("#fCats [data-cat]").forEach(function(b){
           b.addEventListener("click", function(){
@@ -1450,7 +1487,7 @@
           var key = (t.note||"").trim().toLowerCase();
           if (!key || seen[key]) return;
           seen[key] = 1;
-          out.push({title:t.note, cat:t.cat});
+          out.push({title:t.note, cat:normalizeCat(t.cat)});
         });
         return out;
       }
@@ -1485,10 +1522,11 @@
         if (!match){ hint.classList.remove("show"); return false; }
         if (!force && lastAutoTitle===val) return true;
         lastAutoTitle = val;
-        if (CATS[match.cat] && CATS[match.cat].type===formType){
-          formCat = match.cat;
+        var mCat = normalizeCat(match.cat);
+        if (catDef(mCat) && catDef(mCat).type===formType){
+          formCat = mCat;
           renderFormCats();
-          hint.textContent = "Kategori otomatis: " + CATS[match.cat].name;
+          hint.textContent = "Kategori otomatis: " + catDef(mCat).name;
           hint.classList.add("show");
         }
         return true;
@@ -1520,7 +1558,7 @@
         if (!date){ toast("Pilih tanggal dulu ya"); return; }
         var title = document.getElementById("fTitle").value.trim();
         var ket = document.getElementById("fNote").value.trim();
-        var note = title ? (ket ? title + " — " + ket : title) : (ket || CATS[formCat].name);
+        var note = title ? (ket ? title + " — " + ket : title) : (ket || catDef(formCat).name);
         var newTx = {
           id: genId(), type: formType, cat: formCat, amount: amt,
           note: note,
@@ -1658,22 +1696,30 @@
       function fbRemove(coll, id){ if (SYNC.auto && window.fbDel) window.fbDel(coll, id); }
       window.__fbEvent = function(ev){
         if (!ev) return;
-        if (ev.type === "snapshot"){
-          snapSeen[ev.coll] = true;
-          if (ev.docs && ev.docs.length){
-            if (ev.coll === "transactions") TRANSACTIONS = ev.docs;
-            else if (ev.coll === "wallets") WALLETS = ev.docs;
-            else if (ev.coll === "debts") DEBTS = ev.docs;
-            serverHasData = true;
-            syncError = false;
-            SYNC.last = nowSyncLabel();
+        try{
+          if (ev.type === "snapshot"){
+            snapSeen[ev.coll] = true;
+            if (ev.docs && ev.docs.length){
+              if (ev.coll === "transactions") TRANSACTIONS = normalizeTxCats(ev.docs);
+              else if (ev.coll === "wallets") WALLETS = ev.docs;
+              else if (ev.coll === "debts") DEBTS = ev.docs;
+              serverHasData = true;
+              syncError = false;
+              SYNC.last = nowSyncLabel();
+            }
+            try{ renderAll(); }catch(e){ console.error(e); }
           }
-          renderAll();
+          else if (ev.type === "write-start"){ syncWriting = true; }
+          else if (ev.type === "write-ok"){ syncWriting = false; syncError = false; SYNC.last = nowSyncLabel(); }
+          else if (ev.type === "write-error" || ev.type === "snapshot-error"){ syncWriting = false; syncError = true; }
+          else if (ev.type === "ready"){ /* status diperbarui di finally */ }
+        }catch(e){
+          console.error(e);
+          syncError = true;
+        }finally{
+          /* renderSync selalu dipanggil — status tidak boleh macet di "Menyinkronkan…" */
+          try{ renderSync(); }catch(e2){ console.error(e2); }
         }
-        else if (ev.type === "write-start"){ syncWriting = true; renderSync(); }
-        else if (ev.type === "write-ok"){ syncWriting = false; syncError = false; SYNC.last = nowSyncLabel(); renderSync(); }
-        else if (ev.type === "write-error" || ev.type === "snapshot-error"){ syncWriting = false; syncError = true; renderSync(); }
-        else if (ev.type === "ready"){ renderSync(); }
       };
       /* modul Firebase gagal dimuat sama sekali (mis. CDN terblokir) -> status jujur */
       setTimeout(function(){
@@ -1694,7 +1740,7 @@
           toast(SYNC.auto ? "Auto Sync nyala — tersinkron antarperangkat" : "Auto Sync dimatikan");
         }
         else if (act === "backup"){
-          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.0", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
+          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.1", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
           var blob = new Blob([payload], {type:"application/json"});
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
@@ -1718,7 +1764,7 @@
       renderAll();
     </script>
 
-    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.0 ======== -->
+    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.1 ======== -->
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
     <script>
