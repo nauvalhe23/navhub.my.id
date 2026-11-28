@@ -217,8 +217,6 @@
       .chart-legend{display:flex;gap:18px;font-size:12.5px;color:var(--ink-2);margin-top:6px}
 
       /* report period filter */
-      .rep-seg{display:flex;flex-wrap:wrap;max-width:100%}
-      .rep-seg button{flex:1 1 auto;white-space:nowrap}
       .rep-custom{display:none;gap:12px;margin-top:14px;flex-wrap:wrap}
       .rep-custom.show{display:flex}
       .rep-custom .field{flex:1 1 150px;margin-bottom:0}
@@ -442,6 +440,9 @@
             <button type="button" class="cycle-btn" id="txPeriodBtn" aria-label="Ganti periode transaksi"></button>
             <button type="button" class="cycle-btn" id="txFilterBtn" aria-label="Ganti jenis transaksi"></button>
           </div>
+          <div class="tx-icon-filters" id="repIconFilters" style="display:none">
+            <button type="button" class="cycle-btn" id="repPeriodBtn" aria-label="Ganti periode laporan"></button>
+          </div>
           <button class="btn-add" id="addBtnTop">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             Catat Transaksi
@@ -540,28 +541,18 @@
 
         <!-- ======== VIEW: LAPORAN ======== -->
         <section class="view" id="view-laporan">
-          <div class="card" style="margin-bottom:16px">
-            <h3>Filter Periode Laporan</h3>
-            <div class="seg rep-seg" role="tablist" aria-label="Filter periode laporan" style="margin-top:12px">
-              <button data-rep="harian">Harian</button>
-              <button data-rep="mingguan">Mingguan</button>
-              <button data-rep="bulanan" class="on">Bulanan</button>
-              <button data-rep="tahunan">Tahunan</button>
-              <button data-rep="bebas">Bebas</button>
+          <div class="rep-navrow" style="margin:0 0 16px">
+            <button class="btn-ghost" id="repPrev" aria-label="Periode sebelumnya">‹</button>
+            <div class="rep-period">
+              <div class="rep-period-k" id="repKind">Laporan Bulanan</div>
+              <div class="rep-period-v" id="repLabel">November 2026</div>
+              <div class="rep-period-s" id="repRange">1 – 30 November 2026</div>
             </div>
-            <div class="rep-custom" id="repCustom">
-              <div class="field"><label for="repFrom">Dari tanggal</label><input type="date" id="repFrom" value="2026-11-01"></div>
-              <div class="field"><label for="repTo">Sampai tanggal</label><input type="date" id="repTo" value="2026-11-30"></div>
-            </div>
-            <div class="rep-navrow">
-              <button class="btn-ghost" id="repPrev" aria-label="Periode sebelumnya">‹</button>
-              <div class="rep-period">
-                <div class="rep-period-k" id="repKind">Laporan Bulanan</div>
-                <div class="rep-period-v" id="repLabel">November 2026</div>
-                <div class="rep-period-s" id="repRange">1 – 30 November 2026</div>
-              </div>
-              <button class="btn-ghost" id="repNext" aria-label="Periode berikutnya">›</button>
-            </div>
+            <button class="btn-ghost" id="repNext" aria-label="Periode berikutnya">›</button>
+          </div>
+          <div class="card rep-custom" id="repCustom" style="margin:0 0 16px">
+            <div class="field"><label for="repFrom">Dari tanggal</label><input type="date" id="repFrom" value="2026-11-01"></div>
+            <div class="field"><label for="repTo">Sampai tanggal</label><input type="date" id="repTo" value="2026-11-30"></div>
           </div>
 
           <div class="rep-stats">
@@ -674,7 +665,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.4</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.5</span>
               </div>
             </div>
 
@@ -1085,6 +1076,8 @@
         document.getElementById("pageTitle").textContent = n.label;
         var tfEl = document.getElementById("txIconFilters");
         if (tfEl) tfEl.style.display = (view === "transaksi") ? "" : "none";
+        var rfEl = document.getElementById("repIconFilters");
+        if (rfEl) rfEl.style.display = (view === "laporan") ? "" : "none";
         buildNav();
         var cEl = document.querySelector(".content");
         if (cEl) cEl.scrollTop = 0;
@@ -1496,15 +1489,32 @@
 
 
       /* ================= FILTER PERIODE LAPORAN ================= */
-      document.querySelectorAll("[data-rep]").forEach(function(b){
-        b.addEventListener("click", function(){
-          document.querySelectorAll("[data-rep]").forEach(function(x){ x.classList.remove("on"); });
-          b.classList.add("on");
-          repMode = b.getAttribute("data-rep");
-          if (repMode==="bulanan") repAnchor = new Date(cur.y, cur.m, Math.min(repAnchor.getDate(), 28));
-          renderReport();
-        });
+      /* Tombol siklus tunggal di samping kanan tanggal — sama seperti tombol
+         periode di Transaksi. Ketuk untuk berpindah ke periode berikutnya:
+         Harian → Mingguan → Bulanan → Tahunan → Bebas → Harian lagi. */
+      var REP_PERIODS = [
+        {id:"harian",  label:"Harian",  icon: TX_PERIODS[0].icon},
+        {id:"mingguan",label:"Mingguan",icon: TX_PERIODS[1].icon},
+        {id:"bulanan", label:"Bulanan", icon: TX_PERIODS[2].icon},
+        {id:"tahunan", label:"Tahunan", icon:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h10M7 17.5h7"/>'},
+        {id:"bebas",   label:"Bebas",   icon:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 15.5h6"/><path d="m16.8 13.8 1.7 1.7-1.7 1.7"/>'}
+      ];
+      function renderRepCycleBtn(){
+        var p = REP_PERIODS[cycleIndex(REP_PERIODS, repMode)];
+        var btn = document.getElementById("repPeriodBtn");
+        if (btn){
+          btn.innerHTML = cycleSvg(p.icon) + "<span>" + p.label + "</span>" + CYCLE_CHEV;
+          btn.title = "Periode laporan: " + p.label + " — ketuk untuk ganti periode";
+        }
+      }
+      document.getElementById("repPeriodBtn").addEventListener("click", function(){
+        var next = REP_PERIODS[(cycleIndex(REP_PERIODS, repMode) + 1) % REP_PERIODS.length];
+        repMode = next.id;
+        if (repMode==="bulanan") repAnchor = new Date(cur.y, cur.m, Math.min(repAnchor.getDate(), 28));
+        renderRepCycleBtn();
+        renderReport();
       });
+      renderRepCycleBtn();
       document.getElementById("repPrev").addEventListener("click", function(){ repShift(-1); });
       document.getElementById("repNext").addEventListener("click", function(){ repShift(1); });
       document.getElementById("repFrom").addEventListener("change", function(){ if (this.value){ repFrom = this.value; renderReport(); } });
@@ -2031,7 +2041,7 @@
           toast(SYNC.auto ? "Auto Sync nyala — tersinkron antarperangkat" : "Auto Sync dimatikan");
         }
         else if (act === "backup"){
-          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.4", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
+          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.5", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
           var blob = new Blob([payload], {type:"application/json"});
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
@@ -2093,7 +2103,7 @@
       renderAll();
     </script>
 
-    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.4 ======== -->
+    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.5 ======== -->
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
     <script>
