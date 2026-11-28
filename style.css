@@ -1,3 +1,4 @@
+
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
       * { box-sizing: border-box; }
       html, body { height: 100%; }
@@ -856,3 +857,4 @@
         .card, .toast, .boot, .boot-bar i, .load-bar i, .sidebar, .p-menu { transition: none; }
         .card { opacity: 1; }
       }
+    
