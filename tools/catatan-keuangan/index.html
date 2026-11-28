@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0e7a5f" />
     <link rel="icon" href="data:," />
     <title>Buku Kas — Catatan Keuangan</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -671,7 +673,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.7</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.8</span>
               </div>
             </div>
 
@@ -2211,6 +2213,13 @@
         subscribe();
         emit({type:"ready"});
       })();
+    </script>
+    <script>
+      try {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("sw.js").then(function(reg){ try{ reg.update(); }catch(e){} }).catch(function(){});
+        }
+      } catch (e) {}
     </script>
   </body>
 </html>
