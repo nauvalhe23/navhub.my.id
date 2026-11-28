@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Downloader — NavHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #0e100d; --bg-2: #141613; --card: #171a15; --line: #262b22;
+    --ink: #eef1e4; --ink-2: #a9b09a; --ink-3: #6f7763;
+    --accent: #b7d929; --accent-ink: #1a2005; --accent-soft: rgba(183, 217, 41, .12);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f3f4ec; --bg-2: #ebede0; --card: #ffffff; --line: #dde0cd;
+      --ink: #1c2013; --ink-2: #5a6148; --ink-3: #8a9077;
+      --accent: #7d9b0d; --accent-ink: #ffffff; --accent-soft: rgba(125, 155, 13, .12);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Manrope", system-ui, sans-serif;
+    background: radial-gradient(900px 480px at 50% -180px, var(--accent-soft), transparent 65%), var(--bg-2);
+    color: var(--ink);
+    min-height: 100dvh;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); text-decoration: none; font-weight: 700; font-size: 14px; }
+  .back:hover { color: var(--ink); }
+  header { margin: 28px 0 8px; }
+  h1 { font-family: "Sora", sans-serif; font-size: 34px; line-height: 1.1; margin: 0 0 6px; letter-spacing: -.02em; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 10px; margin-bottom: 12px; }
+  .sub { color: var(--ink-2); font-size: 15px; line-height: 1.6; margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .card h2 { font-family: "Sora", sans-serif; font-size: 17px; margin: 0 0 6px; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+  .card .plat { margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; }
+  .cta { display: block; text-align: center; margin-top: 24px; background: var(--accent); color: var(--accent-ink); font-family: "Sora", sans-serif; font-weight: 800; font-size: 16px; text-decoration: none; padding: 15px 20px; border-radius: 14px; }
+  .cta:active { transform: scale(.98); }
+  .how { margin-top: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .how h2 { font-family: "Sora", sans-serif; font-size: 15px; margin: 0 0 10px; }
+  .how ol { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 14px; line-height: 1.8; }
+  .note { margin-top: 16px; color: var(--ink-3); font-size: 13px; line-height: 1.6; text-align: center; }
+  footer { margin-top: 32px; text-align: center; color: var(--ink-3); font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="https://navhub.my.id/">← navhub.my.id</a>
+    <header>
+      <span class="tag">HUB TOOLS</span>
+      <h1>Downloader</h1>
+      <p class="sub">Unduh video, gambar, caption &amp; subtitle dari YouTube, TikTok, Instagram, Facebook, Threads, dan X.</p>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Downloader Sosmed</h2>
+        <p>Tempel 1 link, ambil media aslinya — video &amp; audio, gambar, caption, subtitle.</p>
+        <div class="plat">1 LINK · SEMUA PLATFORM</div>
+      </div>
+      <div class="card">
+        <h2>Bulk Downloader</h2>
+        <p>Tempel 1 link profil / channel / playlist, 1 klik Download Semua — semua videonya terunduh.</p>
+        <div class="plat">PROFIL · PLAYLIST · 1 KLIK</div>
+      </div>
+    </div>
+
+    <a class="cta" href="https://muse.ai" target="_blank" rel="noopener noreferrer">Buka Hub Tools di Muse →</a>
+
+    <div class="how">
+      <h2>Cara membuka</h2>
+      <ol>
+        <li>Buka aplikasi Muse (web / HP).</li>
+        <li>Buka <b>Hub Tools Nauval</b> dari Library.</li>
+        <li>Pilih tab <b>Downloader</b>, tempel link, unduh.</li>
+      </ol>
+    </div>
+
+    <p class="note">Mesin download (yt-dlp) tetap berjalan di server Muse — halaman ini pintu masuknya dari navhub.</p>
+    <footer>navhub.my.id/tools/downloader</footer>
+  </div>
+</body>
+</html>
