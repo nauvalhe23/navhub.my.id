@@ -111,6 +111,9 @@
       .amt-in{color:var(--in)}.amt-out{color:var(--out)}
       .tx-del{border:0;background:transparent;color:var(--ink-3);width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:0 0 32px}
       .tx-del:hover{background:var(--out-soft);color:var(--out)}
+      .tx[data-edit]{cursor:pointer;border-radius:10px}
+      .tx[data-edit]:hover{background:var(--surface-2)}
+      .tx[data-edit]:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
       .day-head{font-size:12.5px;font-weight:700;color:var(--ink-2);padding:14px 2px 4px;display:flex;justify-content:space-between}
       .day-head span:last-child{color:var(--ink-3);font-weight:600}
 
@@ -169,6 +172,9 @@
       .wallet .bal{margin-left:auto;text-align:right}
       .wallet .bal b{font-size:16px}
       .wallet .bal span{display:block}
+      .wallet[data-edit-wallet]{cursor:pointer;border-radius:10px}
+      .wallet[data-edit-wallet]:hover{background:var(--surface-2)}
+      .wallet[data-edit-wallet]:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 
       /* goals */
       .goal{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -609,7 +615,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:13px;font-weight:800;color:var(--ink-2)">v1.1</span>
+                <span style="font-size:13px;font-weight:800;color:var(--ink-2)">v1.2</span>
               </div>
             </div>
 
@@ -624,7 +630,7 @@
           </div>
         </section>
 
-        <div style="text-align:center;font-size:12px;color:var(--ink-3);margin-top:28px">Catatan Keuangan &middot; <b>v1.1</b></div>
+        <div style="text-align:center;font-size:12px;color:var(--ink-3);margin-top:28px">Catatan Keuangan &middot; <b>v1.2</b></div>
       </main>
     </div>
 
@@ -720,6 +726,26 @@
         <div class="sheet-actions">
           <button class="btn-ghost" data-close>Batal</button>
           <button class="btn-solid" id="savePay">Simpan Pembayaran</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== MODAL: UBAH DOMPET ======== -->
+    <div class="scrim" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+      <div class="sheet">
+        <h2 id="walletModalTitle">Ubah Dompet</h2>
+        <div class="field">
+          <label for="wName">Nama dompet</label>
+          <input id="wName" type="text" placeholder="cth. Tunai, Bank BCA…" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="wBalance">Saldo (Rp)</label>
+          <input id="wBalance" class="amount-input num" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+          <div style="font-size:12.5px;color:var(--ink-3);margin-top:6px;line-height:1.45">Saldo yang tampil saat ini. Naikkan atau turunkan angkanya untuk menyesuaikan saldo — catatan transaksi tidak ikut berubah.</div>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn-ghost" data-close>Batal</button>
+          <button class="btn-solid" id="saveWallet">Simpan</button>
         </div>
       </div>
     </div>
@@ -857,6 +883,23 @@
         if (!Array.isArray(list)) return list;
         list.forEach(function(t){ if (t) t.cat = normalizeCat(t.cat); });
         return list;
+      }
+
+      /* ================= URUTAN DOMPET ================= */
+      /* Urutan tampil dompet selalu tetap: Tunai, Bank BCA, GoPay, DANA.
+         Dompet baru yang tidak dikenal ditaruh di belakang, mengikuti
+         urutan asalnya di antara sesama dompet baru. */
+      var WALLET_ORDER = { tunai:0, bca:1, gopay:2, dana:3 };
+      function sortWallets(list){
+        if (!Array.isArray(list)) return list;
+        return list.map(function(w, i){ return { w:w, i:i }; })
+          .sort(function(a, b){
+            var oa = (a.w && WALLET_ORDER.hasOwnProperty(a.w.id)) ? WALLET_ORDER[a.w.id] : WALLET_ORDER.dana + 1;
+            var ob = (b.w && WALLET_ORDER.hasOwnProperty(b.w.id)) ? WALLET_ORDER[b.w.id] : WALLET_ORDER.dana + 1;
+            if (oa !== ob) return oa - ob;
+            return a.i - b.i;
+          })
+          .map(function(x){ return x.w; });
       }
 
       /* ================= PENYIMPANAN LOKAL (localStorage) ================= */
@@ -1063,7 +1106,7 @@
 
       function txRow(t){
         var c = catDef(t.cat);
-        return '<div class="tx">'+txIcon(t.cat)+
+        return '<div class="tx" data-edit="'+esc(String(t.id))+'" role="button" tabindex="0" title="Ketuk untuk mengubah transaksi">'+txIcon(t.cat)+
           '<div class="tx-main"><b>'+esc(t.note || c.name)+'</b><span>'+esc(c.name)+' · '+esc(walletName(t.wallet))+' · '+t.date.slice(8,10)+' '+MONTHS[parseInt(t.date.slice(5,7),10)-1]+'</span></div>'+
           '<div class="tx-amt num '+(t.type==="in"?"amt-in":"amt-out")+'">'+(t.type==="in"?"+":"−")+' '+rp(t.amount)+'</div>'+
           '<button class="tx-del" data-del="'+t.id+'" aria-label="Hapus transaksi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg></button></div>';
@@ -1297,7 +1340,7 @@
         document.getElementById("walletList").innerHTML = WALLETS.map(function(w){
           var bal = walletBalance(w);
           var count = TRANSACTIONS.filter(function(t){ return t.wallet===w.id; }).length;
-          return '<div class="wallet"><div class="wallet-ic" style="background:'+w.color+'">'+esc(w.name.charAt(0))+'</div>'+
+          return '<div class="wallet" data-edit-wallet="'+esc(String(w.id))+'" role="button" tabindex="0" title="Ketuk untuk mengubah dompet"><div class="wallet-ic" style="background:'+w.color+'">'+esc(w.name.charAt(0))+'</div>'+
             '<div><b>'+esc(w.name)+'</b><span>'+esc(w.sub)+'</span></div>'+
             '<div class="bal"><b class="num">'+rp(bal)+'</b><span>'+count+' transaksi</span></div></div>';
         }).join("");
@@ -1390,6 +1433,10 @@
           renderAll(); toast("Catatan hutang dihapus");
           return;
         }
+        var ed = e.target.closest("[data-edit]");
+        if (ed){ openEditTx(ed.getAttribute("data-edit")); return; }
+        var ew = e.target.closest("[data-edit-wallet]");
+        if (ew){ openEditWallet(ew.getAttribute("data-edit-wallet")); return; }
         var pay = e.target.closest("[data-pay]");
         if (pay){ openPay(pay.getAttribute("data-pay")); }
       });
@@ -1405,6 +1452,20 @@
       });
       document.addEventListener("keydown", function(e){
         if (e.key==="Escape") document.querySelectorAll(".scrim.open").forEach(closeModal);
+      });
+      document.addEventListener("keydown", function(e){
+        if (e.key!=="Enter" && e.key!==" ") return;
+        var ed = e.target && e.target.closest ? e.target.closest("[data-edit]") : null;
+        if (ed && !e.target.closest("[data-del]")){
+          e.preventDefault();
+          openEditTx(ed.getAttribute("data-edit"));
+          return;
+        }
+        var ew = e.target && e.target.closest ? e.target.closest("[data-edit-wallet]") : null;
+        if (ew){
+          e.preventDefault();
+          openEditWallet(ew.getAttribute("data-edit-wallet"));
+        }
       });
 
       function formatAmountInput(input){
@@ -1425,6 +1486,13 @@
         formType = t;
         document.getElementById("typeOut").classList.toggle("on", t==="out");
         document.getElementById("typeIn").classList.toggle("on", t==="in");
+        /* default dompet untuk Pengeluaran: Tunai */
+        if (t==="out"){
+          var wSel = document.getElementById("fWallet");
+          for (var wi=0; wi<wSel.options.length; wi++){
+            if (wSel.options[wi].value==="tunai"){ wSel.value = "tunai"; break; }
+          }
+        }
         lastAutoTitle = "";
         document.getElementById("autoCatHint").classList.remove("show");
         renderFormCats();
@@ -1538,14 +1606,57 @@
         renderFormCats();
         applyTitleAutoCat(false);
       });
+      /* --- mode edit transaksi ---
+         editingTxId = id transaksi yang sedang diubah (null = mode catat baru).
+         Field note menyimpan "judul — keterangan" tergabung, jadi saat membuka
+         mode edit keduanya dipisahkan kembali ke kolom Judul dan Keterangan. */
+      var editingTxId = null;
+      function splitNote(note){
+        var s = (note == null ? "" : String(note)).trim();
+        var idx = s.indexOf(" — ");
+        if (idx === -1) idx = s.indexOf("—");
+        if (idx === -1) return {title:s, ket:""};
+        var sepLen = s.charAt(idx) === " " ? 3 : 1;
+        return { title: s.slice(0, idx).trim(), ket: s.slice(idx + sepLen).trim() };
+      }
+      function setTxFormMode(editing){
+        document.getElementById("txModalTitle").textContent = editing ? "Ubah Transaksi" : "Catat Transaksi";
+        document.getElementById("saveTx").textContent = editing ? "Simpan Perubahan" : "Simpan";
+      }
       function openTxModal(){
+        editingTxId = null;
+        setTxFormMode(false);
         document.getElementById("fWallet").innerHTML = WALLETS.map(function(w){ return '<option value="'+w.id+'">'+esc(w.name)+'</option>'; }).join("");
-        var today = new Date();
-        document.getElementById("fDate").value = today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
+        document.getElementById("fDate").value = txDayISO;
         document.getElementById("fAmount").value = "";
         document.getElementById("fTitle").value = "";
         document.getElementById("fNote").value = "";
         setFormType("out");
+        openModal("txModal");
+        setTimeout(function(){ document.getElementById("fAmount").focus(); }, 60);
+      }
+      function openEditTx(id){
+        var t = null;
+        for (var i=0;i<TRANSACTIONS.length;i++){ if (String(TRANSACTIONS[i].id)===String(id)){ t = TRANSACTIONS[i]; break; } }
+        if (!t) return;
+        editingTxId = t.id;
+        setTxFormMode(true);
+        document.getElementById("fWallet").innerHTML = WALLETS.map(function(w){ return '<option value="'+w.id+'">'+esc(w.name)+'</option>'; }).join("");
+        var parts = splitNote(t.note);
+        document.getElementById("fTitle").value = parts.title;
+        document.getElementById("fNote").value = parts.ket;
+        document.getElementById("fAmount").value = t.amount ? Number(t.amount).toLocaleString("id-ID") : "";
+        document.getElementById("fDate").value = t.date || txDayISO;
+        formCat = normalizeCat(t.cat);
+        setFormType(t.type === "in" ? "in" : "out");
+        /* setFormType("out") memasang default dompet Tunai — kembalikan ke dompet transaksi ini */
+        var wSel = document.getElementById("fWallet");
+        for (var wi=0; wi<wSel.options.length; wi++){
+          if (wSel.options[wi].value===t.wallet){ wSel.value = t.wallet; break; }
+        }
+        /* jaga judul/keterangan tetap persis milik transaksi (renderFormCats menyaring berdasar judul) */
+        document.getElementById("fTitle").value = parts.title;
+        document.getElementById("fNote").value = parts.ket;
         openModal("txModal");
         setTimeout(function(){ document.getElementById("fAmount").focus(); }, 60);
       }
@@ -1559,10 +1670,33 @@
         var title = document.getElementById("fTitle").value.trim();
         var ket = document.getElementById("fNote").value.trim();
         var note = title ? (ket ? title + " — " + ket : title) : (ket || catDef(formCat).name);
+        var walletVal = document.getElementById("fWallet").value;
+        var wasEditing = editingTxId !== null && editingTxId !== undefined;
+        if (wasEditing){
+          /* mode edit: perbarui transaksi yang sama (id tetap) — tulis ulang
+             dokumen Firestore yang sama, jangan buat transaksi baru */
+          var idx = -1;
+          for (var i=0;i<TRANSACTIONS.length;i++){ if (String(TRANSACTIONS[i].id)===String(editingTxId)){ idx = i; break; } }
+          if (idx === -1){ toast("Transaksi tidak ditemukan"); return; }
+          var updatedTx = {
+            id: TRANSACTIONS[idx].id, type: formType, cat: formCat, amount: amt,
+            note: note, wallet: walletVal, date: date
+          };
+          TRANSACTIONS[idx] = updatedTx;
+          fbSave("transactions", updatedTx);
+          editingTxId = null;
+          var de = new Date(date+"T00:00:00");
+          cur = {y:de.getFullYear(), m:de.getMonth()};
+          txDayISO = date;
+          closeModal(document.getElementById("txModal"));
+          renderAll();
+          toast("Transaksi diperbarui");
+          return;
+        }
         var newTx = {
           id: genId(), type: formType, cat: formCat, amount: amt,
           note: note,
-          wallet: document.getElementById("fWallet").value, date: date
+          wallet: walletVal, date: date
         };
         TRANSACTIONS.push(newTx);
         fbSave("transactions", newTx);
@@ -1626,6 +1760,65 @@
         closeModal(document.getElementById("payModal"));
         renderAll();
         toast(payTarget.paid >= payTarget.total ? "Hore, lunas!" : "Pembayaran tercatat");
+      });
+
+      /* --- ubah dompet ---
+         Saldo tampil = init + pemasukan − pengeluaran dompet itu. Saat pengguna
+         mengubah saldo yang tampil, init dihitung ulang (init baru = saldo yang
+         dimasukkan − selisih transaksi dompet itu) supaya saldo tampil persis
+         menjadi nilai yang dimasukkan. Transaksi tidak diubah sama sekali. */
+      var editingWalletId = null;
+      function walletTxDelta(w){
+        var d = 0;
+        TRANSACTIONS.forEach(function(t){ if (t.wallet===w.id) d += (t.type==="in" ? t.amount : -t.amount); });
+        return d;
+      }
+      function formatWalletBalanceInput(input){
+        input.addEventListener("input", function(){
+          var neg = /^\s*-/.test(input.value);
+          var digits = input.value.replace(/[^\d]/g,"");
+          input.value = (neg ? "-" : "") + (digits ? parseInt(digits,10).toLocaleString("id-ID") : "");
+        });
+      }
+      function parseWalletBalance(input){
+        var neg = /^\s*-/.test(input.value);
+        var digits = input.value.replace(/[^\d]/g,"");
+        var v = digits ? parseInt(digits,10) : 0;
+        return neg ? -v : v;
+      }
+      formatWalletBalanceInput(document.getElementById("wBalance"));
+      function openEditWallet(id){
+        var w = null;
+        for (var i=0;i<WALLETS.length;i++){ if (String(WALLETS[i].id)===String(id)){ w = WALLETS[i]; break; } }
+        if (!w) return;
+        editingWalletId = w.id;
+        document.getElementById("wName").value = w.name || "";
+        var bal = walletBalance(w);
+        document.getElementById("wBalance").value = (bal < 0 ? "-" : "") + Math.abs(bal).toLocaleString("id-ID");
+        openModal("walletModal");
+        setTimeout(function(){ document.getElementById("wBalance").focus(); }, 60);
+      }
+      document.getElementById("saveWallet").addEventListener("click", function(){
+        if (editingWalletId === null || editingWalletId === undefined) return;
+        var idx = -1;
+        for (var i=0;i<WALLETS.length;i++){ if (String(WALLETS[i].id)===String(editingWalletId)){ idx = i; break; } }
+        if (idx === -1){ toast("Dompet tidak ditemukan"); return; }
+        var name = document.getElementById("wName").value.trim();
+        if (!name){ toast("Isi nama dompet dulu ya"); document.getElementById("wName").focus(); return; }
+        var balInput = document.getElementById("wBalance");
+        if (!balInput.value.replace(/[^\d]/g,"")){ toast("Isi saldo dulu ya"); balInput.focus(); return; }
+        var target = parseWalletBalance(balInput);
+        var w = WALLETS[idx];
+        var updatedWallet = {
+          id: w.id, name: name, sub: w.sub, color: w.color,
+          init: target - walletTxDelta(w)
+        };
+        WALLETS[idx] = updatedWallet;
+        fbSave("wallets", updatedWallet);
+        editingWalletId = null;
+        closeModal(document.getElementById("walletModal"));
+        renderAll();
+        toast("Dompet diperbarui");
       });
 
       /* ================= SINKRONISASI FIREBASE (Firestore realtime) ================= */
@@ -1701,7 +1894,7 @@
             snapSeen[ev.coll] = true;
             if (ev.docs && ev.docs.length){
               if (ev.coll === "transactions") TRANSACTIONS = normalizeTxCats(ev.docs);
-              else if (ev.coll === "wallets") WALLETS = ev.docs;
+              else if (ev.coll === "wallets") WALLETS = sortWallets(ev.docs);
               else if (ev.coll === "debts") DEBTS = ev.docs;
               serverHasData = true;
               syncError = false;
@@ -1740,7 +1933,7 @@
           toast(SYNC.auto ? "Auto Sync nyala — tersinkron antarperangkat" : "Auto Sync dimatikan");
         }
         else if (act === "backup"){
-          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.1", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
+          var payload = JSON.stringify({app:"Catatan Keuangan", version:"v1.2", exportedAt:new Date().toISOString(), transactions:TRANSACTIONS, wallets:WALLETS, debts:DEBTS, budgets:BUDGETS, goals:GOALS}, null, 2);
           var blob = new Blob([payload], {type:"application/json"});
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
@@ -1764,7 +1957,7 @@
       renderAll();
     </script>
 
-    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.1 ======== -->
+    <!-- ======== FIREBASE FIRESTORE (realtime) — Catatan Keuangan v1.2 ======== -->
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
     <script>
