@@ -673,7 +673,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.8</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.9</span>
               </div>
             </div>
 
@@ -2217,7 +2217,7 @@
     <script>
       try {
         if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.register("sw.js").then(function(reg){ try{ reg.update(); }catch(e){} }).catch(function(){});
+          navigator.serviceWorker.register("/tools/sw.js", {scope: "/tools/"}).then(function(reg){ try{ reg.update(); }catch(e){} }).catch(function(){});
         }
       } catch (e) {}
     </script>
