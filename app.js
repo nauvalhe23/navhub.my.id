@@ -294,6 +294,9 @@
             showToast(name + ' belum tersedia');
             return;
           }
+          /* Buka tab baru LANGSUNG di dalam gestur ketuk — window.open yang
+             ditunda sampai loader selesai diblokir Chrome HP sebagai popup. */
+          window.open(url, '_blank', 'noopener');
           loading = true;
           loaderTitle.textContent = 'Membuka ' + name;
           loader.classList.add('on');
@@ -311,13 +314,16 @@
                 loader.classList.remove('on');
                 loading = false;
                 logActivity(name);
-                window.open(url, '_blank', 'noopener');
               }, 240);
             } else {
               loadFill.style.width = v + '%';
               loadPct.textContent = Math.floor(v) + '%';
             }
           }, 95);
+        }
+        var subLinks = document.querySelectorAll('.subtool[href]');
+        for (var s = 0; s < subLinks.length; s++) {
+          subLinks[s].addEventListener('click', function () { logActivity(this.getAttribute('data-log') || 'Hub Tools'); });
         }
         var openers = document.querySelectorAll('[data-open]');
         for (var o = 0; o < openers.length; o++) {
