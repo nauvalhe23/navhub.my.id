@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Monitor Muse AI — NavHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>try{var __savedTheme=localStorage.getItem("monitor-theme");if(__savedTheme==="dark"||__savedTheme==="light")document.documentElement.setAttribute("data-theme",__savedTheme);}catch(e){}</script>
+    <style>
+      :root{
+        --bg:#f4f6f5; --surface:#ffffff; --surface-2:#eef2f0; --ink:#14201c; --ink-2:#4c5a55; --ink-3:#84928c;
+        --line:#dde5e1; --brand:#0e7a5f; --brand-dark:#0a5c48; --brand-soft:#e2f2ec;
+        --in:#0e7a5f; --out:#d64541; --out-soft:#fdeceb; --amber:#b97e10; --amber-soft:#fdf3dd;
+        --blue:#2563a8; --blue-soft:#e7eff9; --radius:14px;
+        --shadow:0 1px 2px rgba(16,40,32,.06),0 8px 24px -12px rgba(16,40,32,.18);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0e1513; --surface:#16211d; --surface-2:#1d2a25; --ink:#e8f0ec; --ink-2:#a7b8b0; --ink-3:#71837b;
+          --line:#27362f; --brand:#2fbf97; --brand-dark:#2fbf97; --brand-soft:#173a30;
+          --in:#2fbf97; --out:#f0776e; --out-soft:#3d2220; --amber:#e0a93e; --amber-soft:#3a2f16;
+          --blue:#6ea8e8; --blue-soft:#1d2f45;
+          --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+        }
+      }
+      :root[data-theme="light"]{
+        color-scheme:light;
+        --bg:#f4f6f5; --surface:#ffffff; --surface-2:#eef2f0; --ink:#14201c; --ink-2:#4c5a55; --ink-3:#84928c;
+        --line:#dde5e1; --brand:#0e7a5f; --brand-dark:#0a5c48; --brand-soft:#e2f2ec;
+        --in:#0e7a5f; --out:#d64541; --out-soft:#fdeceb; --amber:#b97e10; --amber-soft:#fdf3dd;
+        --blue:#2563a8; --blue-soft:#e7eff9;
+        --shadow:0 1px 2px rgba(16,40,32,.06),0 8px 24px -12px rgba(16,40,32,.18);
+      }
+      :root[data-theme="dark"]{
+        color-scheme:dark;
+        --bg:#0e1513; --surface:#16211d; --surface-2:#1d2a25; --ink:#e8f0ec; --ink-2:#a7b8b0; --ink-3:#71837b;
+        --line:#27362f; --brand:#2fbf97; --brand-dark:#2fbf97; --brand-soft:#173a30;
+        --in:#2fbf97; --out:#f0776e; --out-soft:#3d2220; --amber:#e0a93e; --amber-soft:#3a2f16;
+        --blue:#6ea8e8; --blue-soft:#1d2f45;
+        --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+      }
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0}
+      body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+      button{font-family:inherit;cursor:pointer}
+      .num{font-variant-numeric:tabular-nums}
+      .wrap{max-width:1024px;margin:0 auto;padding:22px 18px 60px}
+      .hidden{display:none !important}
+
+      /* ---------- Layar login ---------- */
+      .lock{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center}
+      .lock-badge{width:64px;height:64px;border-radius:20px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--brand);margin-bottom:18px;box-shadow:var(--shadow)}
+      .lock-badge svg{width:29px;height:29px}
+      .lock h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+      .lock p.sub{color:var(--ink-2);font-size:14px;margin:0 0 22px;line-height:1.5}
+      .login-status{font-size:12px;color:var(--ink-3);margin:0 0 18px;min-height:16px}
+      .login-status.err{color:var(--out)}
+      .g-login{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:44px}
+      .g-login .gis-slot{min-height:44px;display:flex;justify-content:center}
+      .g-fallback{display:inline-flex;align-items:center;gap:12px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:999px;font-weight:600;font-size:15px;padding:0 22px 0 14px;height:44px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+      .g-fallback.hidden{display:none}
+      .g-fallback svg{width:20px;height:20px;flex:0 0 auto}
+      .lock-foot{margin-top:30px;font-size:11px;color:var(--ink-3);letter-spacing:.04em}
+
+      /* ---------- Header dashboard ---------- */
+      .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+      .back{color:var(--ink-2);text-decoration:none;font-weight:700;font-size:13.5px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+      .topbar h1{font-size:24px;margin:0;letter-spacing:-.02em}
+      .sync-chip{margin-left:auto;display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);line-height:1.35}
+      .sync-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);flex:0 0 9px;box-shadow:0 0 0 4px var(--brand-soft)}
+      .sync-chip.wait .sync-dot{background:var(--amber);box-shadow:0 0 0 4px var(--amber-soft)}
+      .sync-chip.err .sync-dot{background:var(--out);box-shadow:0 0 0 4px var(--out-soft)}
+      .sync-chip b{color:var(--ink);font-size:13px}
+      .updated{color:var(--ink-3);font-size:12.5px;margin:0 0 18px}
+
+      /* ---------- Banner menunggu / galat ---------- */
+      .notice{display:flex;gap:10px;align-items:flex-start;background:var(--amber-soft);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;font-size:13.5px;line-height:1.55;color:var(--ink-2);margin-bottom:16px}
+      .notice.err{background:var(--out-soft)}
+      .notice b{color:var(--ink)}
+      .notice .n-dot{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:0 0 9px;margin-top:5px}
+      .notice.err .n-dot{background:var(--out)}
+
+      /* ---------- Kartu ---------- */
+      .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;min-width:0}
+      .card h3{margin:0 0 4px;font-size:15px;letter-spacing:-.01em}
+      .card .hint{font-size:12.5px;color:var(--ink-3);line-height:1.45}
+      .span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+      .big{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin-top:6px}
+      .big small{font-size:15px;font-weight:700;color:var(--ink-2)}
+      .bar{height:9px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:12px}
+      .bar i{display:block;height:100%;border-radius:999px;background:var(--brand);transition:width .4s ease}
+      .bar i.warn{background:var(--amber)}
+      .bar i.hot{background:var(--out)}
+      .stat-row{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+      .stat{flex:1;min-width:110px;background:var(--surface-2);border-radius:10px;padding:11px 13px}
+      .stat .k{font-size:12px;color:var(--ink-2);font-weight:600}
+      .stat .v{font-size:clamp(13px,3.8vw,16px);font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+      .kv:last-child{border-bottom:0}
+      .kv span{color:var(--ink-2)}
+      .kv b{text-align:right}
+      .task{display:flex;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line);align-items:flex-start}
+      .task:last-child{border-bottom:0}
+      .task .t-tag{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--brand);background:var(--brand-soft);border-radius:6px;padding:4px 8px;margin-top:1px}
+      .task b{font-size:14px;display:block;line-height:1.4}
+      .task span{font-size:12.5px;color:var(--ink-3)}
+      .empty-note{color:var(--ink-3);font-size:13.5px;padding:6px 0}
+      .legend{display:flex;gap:16px;font-size:12.5px;color:var(--ink-2);margin-top:4px;flex-wrap:wrap}
+      .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+      canvas.chart{width:100%;height:180px;display:block;margin-top:10px}
+      .foot{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+      .foot .ver{font-size:12.5px;color:var(--ink-3)}
+      .theme-pick{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-2);font-weight:600}
+      .theme-pick button{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px}
+      .theme-pick button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+
+      @media (max-width:760px){
+        .span-4,.span-6,.span-8{grid-column:span 12}
+        .topbar h1{font-size:21px}
+        .big{font-size:29px}
+        .wrap{padding:16px 14px 56px}
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- ======== LAYAR LOGIN (sebelum sesi Google yang diizinkan) ======== -->
+    <div class="lock" id="lockView">
+      <div class="lock-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 10h2l1.5-3 2.5 5 1.5-2H17"/><path d="M9 20h6M12 16v4"/></svg>
+      </div>
+      <h1>Monitor Muse AI</h1>
+      <p class="sub">Pemantau VM Muse &amp; pemakaian token.<br />Masuk dengan Google untuk melihat datanya.</p>
+      <p class="login-status" id="loginStatus"></p>
+      <div class="g-login">
+        <div class="gis-slot" id="gisButton"></div>
+        <button type="button" class="g-fallback" id="googleFallback">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.2 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5l-3.9 3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-3.9-3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l3.9-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l3.9 3c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>
+          Login dengan Google
+        </button>
+      </div>
+      <p class="lock-foot">TERKUNCI · HANYA nauvalhe23@gmail.com</p>
+    </div>
+
+    <!-- ======== DASHBOARD ======== -->
+    <div class="wrap hidden" id="dashView">
+      <div class="topbar">
+        <a class="back" href="/">‹ NavHub</a>
+        <h1>Monitor Muse AI</h1>
+        <div class="sync-chip wait" id="syncChip"><span class="sync-dot"></span><span><b id="syncTitle">Menunggu data…</b><br /><span id="syncSub">Pendorong belum mengirim data pertama</span></span></div>
+      </div>
+      <p class="updated num" id="updatedLine">Terakhir diperbarui: —</p>
+
+      <div class="notice hidden" id="waitBanner"><span class="n-dot"></span><span><b>Menunggu data pertama…</b><br />Halaman ini menampilkan data asli begitu pendorong di VM mengirim sampel pertama ke Firestore (tiap 2 menit). Tidak ada angka contoh di sini.</span></div>
+      <div class="notice err hidden" id="errBanner"><span class="n-dot"></span><span><b id="errTitle">Data belum bisa dibaca.</b><br /><span id="errText"></span></span></div>
+
+      <div class="grid">
+        <!-- CPU host -->
+        <section class="card span-4">
+          <h3>CPU Host</h3>
+          <div class="hint" id="cpuModel">—</div>
+          <div class="big num"><span id="cpuPct">—</span><small> sibuk</small></div>
+          <div class="bar"><i id="cpuBar" style="width:0%"></i></div>
+          <div class="stat-row">
+            <div class="stat"><div class="k">Load 1 mnt</div><div class="v num" id="load1">—</div></div>
+            <div class="stat"><div class="k">Load 5 mnt</div><div class="v num" id="load5">—</div></div>
+            <div class="stat"><div class="k">Load 15 mnt</div><div class="v num" id="load15">—</div></div>
+          </div>
+        </section>
+
+        <!-- RAM host -->
+        <section class="card span-4">
+          <h3>RAM Host</h3>
+          <div class="hint">Memori seluruh VM</div>
+          <div class="big num"><span id="ramUsed">—</span><small> / <span id="ramTotal">—</span></small></div>
+          <div class="bar"><i id="ramBar" style="width:0%"></i></div>
+          <div class="stat-row">
+            <div class="stat"><div class="k">Terpakai</div><div class="v num" id="ramPct">—</div></div>
+            <div class="stat"><div class="k">Tersedia</div><div class="v num" id="ramAvail">—</div></div>
+          </div>
+        </section>
+
+        <!-- Pemakaian kita -->
+        <section class="card span-4">
+          <h3>Pemakaian Kita</h3>
+          <div class="hint">Bagian VM ini yang dipakai Muse</div>
+          <div class="big num"><span id="ourRam">—</span><small> RAM</small></div>
+          <div class="bar"><i id="ourCpuBar" style="width:0%"></i></div>
+          <div class="stat-row">
+            <div class="stat"><div class="k">CPU kita</div><div class="v num" id="ourCpu">—</div></div>
+            <div class="stat"><div class="k">Proses kita</div><div class="v num" id="ourProc">—</div></div>
+            <div class="stat"><div class="k">Proses terbesar</div><div class="v num" id="topProc">—</div></div>
+          </div>
+        </section>
+
+        <!-- Disk + uptime -->
+        <section class="card span-6">
+          <h3>Disk &amp; Uptime</h3>
+          <div class="hint">Penyimpanan VM</div>
+          <div class="big num"><span id="diskUsed">—</span><small> / <span id="diskTotal">—</span></small></div>
+          <div class="bar"><i id="diskBar" style="width:0%"></i></div>
+          <div class="kv" style="margin-top:12px"><span>Ruang kosong</span><b class="num" id="diskFree">—</b></div>
+          <div class="kv"><span>Uptime VM</span><b class="num" id="uptime">—</b></div>
+          <div class="kv"><span>Jumlah proses (host)</span><b class="num" id="procCount">—</b></div>
+          <div class="kv"><span>Swap terpakai</span><b class="num" id="swapUsed">—</b></div>
+        </section>
+
+        <!-- Token -->
+        <section class="card span-6">
+          <h3>Pemakaian Token</h3>
+          <div class="hint" id="tokenLabel">Kuota mingguan gratis</div>
+          <div class="big num"><span id="tokenPct">—</span><small> terpakai</small></div>
+          <div class="bar"><i id="tokenBar" class="warn" style="width:0%"></i></div>
+          <div class="kv" style="margin-top:12px"><span>Token tambahan</span><b class="num" id="tokenAdd">—</b></div>
+          <div class="kv"><span>Sisa token tambahan</span><b class="num" id="tokenLeft">—</b></div>
+          <div class="kv"><span>Reset kuota</span><b class="num" id="tokenReset">—</b></div>
+        </section>
+
+        <!-- Grafik tren -->
+        <section class="card span-8">
+          <h3>Tren CPU &amp; RAM</h3>
+          <div class="hint">Sampel tiap 2 menit (maks. 48 sampel terakhir)</div>
+          <div class="legend"><span><i style="background:var(--brand)"></i>CPU %</span><span><i style="background:var(--blue)"></i>RAM %</span></div>
+          <canvas class="chart" id="trendChart" width="800" height="180"></canvas>
+          <div class="hint" id="trendNote">Belum ada sampel tren.</div>
+        </section>
+
+        <!-- Sedang dikerjakan -->
+        <section class="card span-4">
+          <h3>Sedang Dikerjakan</h3>
+          <div class="hint">Tugas di Dash yang berstatus working</div>
+          <div id="taskList" style="margin-top:8px"><p class="empty-note">Belum ada data tugas.</p></div>
+        </section>
+      </div>
+
+      <div class="foot">
+        <div class="theme-pick">Tampilan
+          <button type="button" data-theme-choice="light">Terang</button>
+          <button type="button" data-theme-choice="dark">Gelap</button>
+        </div>
+        <span class="ver">Monitor Muse AI · v1.0 · Data diperbarui tiap 2 menit dari VM Muse</span>
+      </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
+    <script>
+    (function(){
+      "use strict";
+      /* ---------- Login Google: pola yang sama seperti landing NavHub ---------- */
+      var GOOGLE_CLIENT_ID = "169110811522-f0sdlg0d7lu1jakgohgm7c8f9o01dqbt.apps.googleusercontent.com";
+      var ALLOWED_EMAIL = "nauvalhe23@gmail.com";
+      var SESSION_KEY = "navhub_session_v1";
+      var SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+      var lockView = document.getElementById("lockView");
+      var dashView = document.getElementById("dashView");
+      var loginStatus = document.getElementById("loginStatus");
+      var googleFallback = document.getElementById("googleFallback");
+
+      function setLoginStatus(msg, isErr){
+        loginStatus.textContent = msg || "";
+        loginStatus.className = "login-status" + (isErr ? " err" : "");
+      }
+      function decodeJwtPayload(token){
+        try{
+          var part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+          while (part.length % 4) part += "=";
+          return JSON.parse(decodeURIComponent(atob(part).split("").map(function(c){
+            return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
+          }).join("")));
+        }catch(e){ return null; }
+      }
+      function readSession(){
+        try{
+          var data = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+          if (!data || String(data.email || "").toLowerCase() !== ALLOWED_EMAIL) return null;
+          if (typeof data.lastActive !== "number") return null;
+          if (Date.now() - data.lastActive > SESSION_TTL_MS){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} return null; }
+          return data;
+        }catch(e){ return null; }
+      }
+      function saveSession(email){
+        try{ localStorage.setItem(SESSION_KEY, JSON.stringify({ email: email, lastActive: Date.now() })); }catch(e){}
+      }
+      function handleGoogleCredential(response){
+        if (!response || !response.credential){ setLoginStatus("LOGIN GAGAL", true); return; }
+        var payload = decodeJwtPayload(response.credential);
+        var email = payload && payload.email ? String(payload.email).toLowerCase() : "";
+        if (email === ALLOWED_EMAIL && payload.email_verified !== false){
+          setLoginStatus("");
+          saveSession(email);
+          enter();
+        } else {
+          try{ if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); }catch(e){}
+          setLoginStatus("AKUN TIDAK DIIZINKAN", true);
+        }
+      }
+      window.handleGoogleCredential = handleGoogleCredential;
+      function initGoogle(){
+        if (!(window.google && google.accounts && google.accounts.id)) return false;
+        try{
+          google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential, auto_select: false, cancel_on_tap_outside: true });
+          google.accounts.id.renderButton(document.getElementById("gisButton"), { theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "id", width: 280 });
+          googleFallback.classList.add("hidden");
+          return true;
+        }catch(e){ return false; }
+      }
+      var gisTries = 0;
+      var gisTimer = setInterval(function(){
+        gisTries++;
+        if (initGoogle() || gisTries > 40) clearInterval(gisTimer);
+      }, 250);
+      googleFallback.addEventListener("click", function(){ if (!initGoogle()) setLoginStatus("LOGIN BELUM SIAP", true); });
+
+      /* ---------- Tema: ikut sistem, bisa diganti manual ---------- */
+      var THEME_KEY = "monitor-theme";
+      function applyTheme(t){
+        document.documentElement.setAttribute("data-theme", t);
+        document.querySelectorAll("[data-theme-choice]").forEach(function(b){
+          b.classList.toggle("on", b.getAttribute("data-theme-choice") === t);
+        });
+        try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+      }
+      function currentTheme(){
+        var t = document.documentElement.getAttribute("data-theme");
+        if (t === "dark" || t === "light") return t;
+        return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      }
+      document.querySelectorAll("[data-theme-choice]").forEach(function(b){
+        b.addEventListener("click", function(){ applyTheme(b.getAttribute("data-theme-choice")); });
+      });
+      applyTheme(currentTheme());
+
+      /* ---------- Format ---------- */
+      function fmtPct(n){ return (Math.round(n * 10) / 10).toLocaleString("id-ID") + "%"; }
+      function fmtGB(bytes){
+        if (bytes == null || isNaN(bytes)) return "—";
+        return (bytes / 1073741824).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " GB";
+      }
+      function fmtUptime(sec){
+        if (sec == null || isNaN(sec)) return "—";
+        var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+        var parts = [];
+        if (d) parts.push(d + " hari");
+        if (h) parts.push(h + " jam");
+        parts.push(m + " mnt");
+        return parts.join(" ");
+      }
+      function fmtWaktu(ms){
+        if (!ms) return "—";
+        try{
+          return new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ms)) + " WIB";
+        }catch(e){ return new Date(ms).toLocaleString("id-ID"); }
+      }
+      function el(id){ return document.getElementById(id); }
+      function barColor(pct){
+        if (pct >= 90) return "hot";
+        if (pct >= 75) return "warn";
+        return "";
+      }
+
+      /* ---------- Render ---------- */
+      var syncChip = el("syncChip"), syncTitle = el("syncTitle"), syncSub = el("syncSub");
+      var waitBanner = el("waitBanner"), errBanner = el("errBanner");
+      function setSync(state, title, sub){
+        syncChip.className = "sync-chip" + (state === "ok" ? "" : state === "err" ? " err" : " wait");
+        syncTitle.textContent = title;
+        syncSub.textContent = sub;
+      }
+      function render(doc){
+        var s = doc.stats || {};
+        var t = s.tokenUsage || {};
+        var ours = s.ours || {};
+        var cpuPct = Number(s.cpuBusyPct || 0);
+        var ramPct = s.memTotalBytes ? (Number(s.memUsedBytes || 0) / Number(s.memTotalBytes)) * 100 : 0;
+        var diskPct = s.diskTotalBytes ? (Number(s.diskUsedBytes || 0) / Number(s.diskTotalBytes)) * 100 : 0;
+
+        el("cpuModel").textContent = (s.cpuModel || "—") + " · " + (s.cpuCores || "?") + " core";
+        el("cpuPct").textContent = fmtPct(cpuPct);
+        var cb = el("cpuBar"); cb.style.width = Math.min(100, cpuPct) + "%"; cb.className = barColor(cpuPct);
+        el("load1").textContent = (s.load1 != null ? Number(s.load1).toLocaleString("id-ID") : "—");
+        el("load5").textContent = (s.load5 != null ? Number(s.load5).toLocaleString("id-ID") : "—");
+        el("load15").textContent = (s.load15 != null ? Number(s.load15).toLocaleString("id-ID") : "—");
+
+        el("ramUsed").textContent = fmtGB(s.memUsedBytes);
+        el("ramTotal").textContent = fmtGB(s.memTotalBytes);
+        var rb = el("ramBar"); rb.style.width = Math.min(100, ramPct) + "%"; rb.className = barColor(ramPct);
+        el("ramPct").textContent = fmtPct(ramPct);
+        el("ramAvail").textContent = fmtGB(s.memAvailableBytes);
+
+        el("ourRam").textContent = fmtGB(ours.ramRssBytes);
+        var ob = el("ourCpuBar"); ob.style.width = Math.min(100, Number(ours.cpuPctOfHost || 0)) + "%"; ob.className = barColor(Number(ours.cpuPctOfHost || 0));
+        el("ourCpu").textContent = fmtPct(Number(ours.cpuPctOfHost || 0)) + " host";
+        el("ourProc").textContent = (ours.processCount != null ? ours.processCount + " proses" : "—");
+        el("topProc").textContent = (ours.topProcessName || "—") + (ours.topProcessBytes ? " · " + fmtGB(ours.topProcessBytes) : "");
+
+        el("diskUsed").textContent = fmtGB(s.diskUsedBytes);
+        el("diskTotal").textContent = fmtGB(s.diskTotalBytes);
+        var db = el("diskBar"); db.style.width = Math.min(100, diskPct) + "%"; db.className = barColor(diskPct);
+        el("diskFree").textContent = fmtGB(s.diskFreeBytes) + " kosong (" + fmtPct(100 - diskPct) + ")";
+        el("uptime").textContent = fmtUptime(s.uptimeSeconds);
+        el("procCount").textContent = (s.processCount != null ? String(s.processCount) : "—");
+        el("swapUsed").textContent = fmtGB(s.swapUsedBytes) + " dari " + fmtGB(s.swapTotalBytes);
+
+        var usagePct = Number(t.usagePct || 0);
+        el("tokenLabel").textContent = t.usageLabel ? ("Kuota mingguan gratis — " + t.usageLabel) : "Kuota mingguan gratis";
+        el("tokenPct").textContent = fmtPct(usagePct);
+        var tb = el("tokenBar"); tb.style.width = Math.min(100, usagePct) + "%"; tb.className = barColor(usagePct);
+        el("tokenAdd").textContent = fmtPct(Number(t.additionalPct || 0)) + " terpakai";
+        el("tokenLeft").textContent = t.additionalLeftText || "—";
+        el("tokenReset").textContent = t.resetText || "—";
+
+        var items = ((s.tasks && s.tasks.items) || []).filter(function(it){ return it.status === "working"; });
+        var list = el("taskList");
+        if (!items.length){
+          list.innerHTML = '<p class="empty-note">Tidak ada tugas yang sedang dikerjakan saat ini.</p>';
+        } else {
+          list.innerHTML = items.map(function(it){
+            var esc = function(x){ return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+            return '<div class="task"><span class="t-tag">' + esc(it.id || "") + '</span><div><b>' + esc(it.headline || "") + '</b><span>' + esc(it.group || "") + (it.date ? " · " + esc(it.date) : "") + (it.progress != null ? " · " + esc(it.progress) + "%" : "") + '</span></div></div>';
+          }).join("");
+        }
+
+        drawTrend(doc.history || []);
+        el("updatedLine").textContent = "Terakhir diperbarui: " + fmtWaktu(doc.sampledAtMs);
+        setSync("ok", "Tersinkron", "Data dari VM, diperbarui tiap 2 menit");
+        waitBanner.classList.add("hidden");
+        errBanner.classList.add("hidden");
+      }
+
+      /* ---------- Grafik tren (canvas, tanpa library luar) ---------- */
+      function drawTrend(history){
+        var cv = el("trendChart");
+        var note = el("trendNote");
+        var ctx = cv.getContext("2d");
+        var W = cv.width, H = cv.height;
+        ctx.clearRect(0, 0, W, H);
+        var pts = (history || []).filter(function(h){ return h && h.sampledAtMs; });
+        if (pts.length < 2){
+          note.textContent = pts.length === 1 ? "Baru 1 sampel — grafik muncul setelah sampel ke-2." : "Belum ada sampel tren.";
+          return;
+        }
+        note.textContent = pts.length + " sampel terakhir · tiap 2 menit";
+        var padL = 34, padR = 8, padT = 10, padB = 20;
+        var iw = W - padL - padR, ih = H - padT - padB;
+        var maxV = 100;
+        function X(i){ return padL + (pts.length === 1 ? 0 : (i / (pts.length - 1)) * iw); }
+        function Y(v){ return padT + ih - (Math.max(0, Math.min(100, v)) / maxV) * ih; }
+        ctx.strokeStyle = "rgba(128,128,128,.25)";
+        ctx.fillStyle = "rgba(128,128,128,.8)";
+        ctx.font = "11px sans-serif";
+        ctx.lineWidth = 1;
+        [0, 25, 50, 75, 100].forEach(function(g){
+          var y = Y(g);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.fillText(g + "%", 4, y + 4);
+        });
+        var brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#0e7a5f";
+        var blue = getComputedStyle(document.documentElement).getPropertyValue("--blue").trim() || "#2563a8";
+        function line(key, color){
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+          pts.forEach(function(p, i){
+            var x = X(i), y = Y(Number(p[key] || 0));
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+        line("ramPct", blue);
+        line("cpuPct", brand);
+        var last = pts[pts.length - 1];
+        ctx.fillStyle = "#888";
+        ctx.fillText(new Date(last.sampledAtMs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB", padL, H - 5);
+      }
+      window.addEventListener("resize", function(){ /* grafik digambar ulang saat data berikutnya masuk */ });
+
+      /* ---------- Firestore realtime ---------- */
+      var db = null, unsub = null;
+      function enter(){
+        lockView.classList.add("hidden");
+        dashView.classList.remove("hidden");
+        if (unsub) return;
+        if (typeof firebase === "undefined" || !firebase.firestore){
+          errBanner.classList.remove("hidden");
+          el("errTitle").textContent = "SDK Firebase gagal dimuat.";
+          el("errText").textContent = "Periksa koneksi internet lalu muat ulang halaman.";
+          setSync("err", "Gagal memuat", "SDK Firebase tidak termuat");
+          return;
+        }
+        try{
+          if (!firebase.apps.length){
+            firebase.initializeApp({
+              apiKey: "AIzaSyCYZx1TjDE5H7SRjWyyjuNiRqCHyNLqLTc",
+              authDomain: "catatan-keuangan-e5047.firebaseapp.com",
+              projectId: "catatan-keuangan-e5047",
+              storageBucket: "catatan-keuangan-e5047.firebasestorage.app",
+              messagingSenderId: "643776078561",
+              appId: "1:643776078561:web:0c313e737a74e3f9338da0"
+            });
+          }
+          db = firebase.firestore();
+        }catch(e){
+          errBanner.classList.remove("hidden");
+          el("errTitle").textContent = "Firebase gagal diinisialisasi.";
+          el("errText").textContent = String((e && e.message) || e);
+          setSync("err", "Gagal memuat", "Firebase tidak terinisialisasi");
+          return;
+        }
+        waitBanner.classList.remove("hidden");
+        setSync("wait", "Menunggu data…", "Menghubungkan ke Firestore");
+        unsub = db.collection("monitor").doc("latest").onSnapshot(function(snap){
+          if (!snap.exists){
+            waitBanner.classList.remove("hidden");
+            errBanner.classList.add("hidden");
+            setSync("wait", "Menunggu data…", "Dokumen monitor/latest belum ada");
+            return;
+          }
+          try{ render(snap.data()); }
+          catch(e){
+            errBanner.classList.remove("hidden");
+            el("errTitle").textContent = "Data diterima tapi gagal ditampilkan.";
+            el("errText").textContent = String((e && e.message) || e);
+            setSync("err", "Galat tampil", "Periksa format data di Firestore");
+          }
+        }, function(err){
+          waitBanner.classList.add("hidden");
+          errBanner.classList.remove("hidden");
+          var msg = String((err && err.message) || err);
+          if (/permission-denied/i.test(msg)){
+            el("errTitle").textContent = "Akses Firestore belum diizinkan untuk koleksi monitor.";
+            el("errText").textContent = "Rules Firestore di console belum memuat aturan untuk koleksi monitor. Minta asisten menambahkan aturan monitor ke rules, lalu muat ulang halaman ini.";
+          } else {
+            el("errTitle").textContent = "Data belum bisa dibaca.";
+            el("errText").textContent = msg;
+          }
+          setSync("err", "Tidak tersinkron", "Periksa koneksi / rules Firestore");
+        });
+      }
+
+      /* ---------- Boot: sesi NavHub yang masih berlaku langsung masuk ---------- */
+      if (readSession()){ enter(); }
+    })();
+    </script>
+  </body>
+</html>
