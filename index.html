@@ -856,7 +856,12 @@
             bootStatus.textContent = 'SELESAI';
             setTimeout(function () {
               boot.classList.add('done');
-              lockScreen.classList.add('on');
+              if (hasValidSession()) {
+                unlock();
+              } else {
+                clearSession();
+                lockScreen.classList.add('on');
+              }
             }, 260);
           } else {
             bootFill.style.width = bootVal + '%';
@@ -876,8 +881,11 @@
            ============================================================ */
         var GOOGLE_CLIENT_ID = '169110811522-f0sdlg0d7lu1jakgohgm7c8f9o01dqbt.apps.googleusercontent.com';
         var ALLOWED_EMAIL = 'nauvalhe23@gmail.com';
-        var IDLE_MS = 5 * 60 * 1000;
-        var idleTimer = null;
+        /* Sesi login tersimpan di perangkat: berakhir hanya bila tidak
+           aktif selama 30 hari. Tidak ada kunci otomatis lain. */
+        var SESSION_KEY = 'navhub_session_v1';
+        var SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+        var lastSessionWrite = 0;
         var loginStatus = document.getElementById('loginStatus');
         var googleFallback = document.getElementById('googleFallback');
         var gisReady = false;
@@ -897,12 +905,46 @@
             return JSON.parse(json);
           } catch (e) { return null; }
         }
+        /* ---------- Sesi tersimpan (localStorage, 30 hari tidak aktif) ---------- */
+        function saveSession(email) {
+          try {
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ email: email, lastActive: Date.now() }));
+            lastSessionWrite = Date.now();
+          } catch (e) {}
+        }
+        function readSession() {
+          try {
+            var raw = localStorage.getItem(SESSION_KEY);
+            if (!raw) return null;
+            var data = JSON.parse(raw);
+            if (!data || String(data.email || '').toLowerCase() !== ALLOWED_EMAIL) return null;
+            if (typeof data.lastActive !== 'number') return null;
+            if (Date.now() - data.lastActive > SESSION_TTL_MS) {
+              try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+              return null;
+            }
+            return data;
+          } catch (e) { return null; }
+        }
+        function hasValidSession() { return !!readSession(); }
+        function touchSession(force) {
+          var now = Date.now();
+          if (!force && now - lastSessionWrite < 60000) return;
+          var s = readSession();
+          if (!s) return;
+          saveSession(s.email);
+        }
+        function clearSession() {
+          try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+          lastSessionWrite = 0;
+        }
         function handleGoogleCredential(response) {
           if (!response || !response.credential) { setLoginStatus('LOGIN GAGAL', true); return; }
           var payload = decodeJwtPayload(response.credential);
           var email = payload && payload.email ? String(payload.email).toLowerCase() : '';
           if (email === ALLOWED_EMAIL && payload.email_verified !== false) {
             setLoginStatus('');
+            saveSession(email);
             unlock();
           } else {
             try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
@@ -944,22 +986,16 @@
           }
         });
 
-        function armIdle() {
-          clearTimeout(idleTimer);
-          idleTimer = setTimeout(function () {
-            if (dashScreen.classList.contains('on')) doRelock();
-          }, IDLE_MS);
-        }
         function unlock() {
           setLoginStatus('');
           lockScreen.classList.remove('on');
           dashScreen.classList.add('on');
           window.scrollTo(0, 0);
           loadCards();
-          armIdle();
+          touchSession(true);
         }
         function doRelock() {
-          clearTimeout(idleTimer);
+          clearSession();
           try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
           setLoginStatus('');
           dashScreen.classList.remove('on');
@@ -967,11 +1003,17 @@
           window.scrollTo(0, 0);
         }
         document.getElementById('relockBtn').addEventListener('click', doRelock);
+        /* Aktivitas memperbarui waktu aktif terakhir sesi (maks. 1×/menit),
+           supaya hitungan 30 hari berjalan sejak pemakaian terakhir.
+           Tidak ada kunci otomatis: tab disembunyikan pun sesi tetap. */
         document.addEventListener('pointerdown', function () {
-          if (dashScreen.classList.contains('on')) armIdle();
+          if (dashScreen.classList.contains('on')) touchSession(false);
+        });
+        document.addEventListener('keydown', function () {
+          if (dashScreen.classList.contains('on')) touchSession(false);
         });
         document.addEventListener('visibilitychange', function () {
-          if (document.hidden && dashScreen.classList.contains('on')) doRelock();
+          if (!document.hidden && dashScreen.classList.contains('on')) touchSession(true);
         });
 
         /* ---------- Skeleton -> kartu asli ---------- */
