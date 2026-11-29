@@ -255,6 +255,30 @@
       .field input,.field select{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:0 12px;height:44px;font:inherit;font-size:15px}
       .field input:focus,.field select:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
       .amount-input{font-size:22px !important;font-weight:800;text-align:right}
+      /* v2.1 — nominal form transaksi rata kiri + tombol kalkulator di ujung kanan kolom */
+      .amount-input.amount-left{text-align:left}
+      .amount-wrap{position:relative}
+      .amount-wrap .amount-input{width:100%;padding-right:56px}
+      .calc-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-height:42px;border:0;border-radius:10px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;padding:0}
+      .calc-btn:hover{background:var(--brand);color:#fff}
+      /* panel kalkulator di dalam sheet form (bukan halaman baru) */
+      .calc{display:none;margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);padding:12px}
+      .calc.open{display:block}
+      .calc-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:8px}
+      .calc-x{border:0;background:transparent;color:var(--ink-2);width:36px;height:36px;min-height:36px;border-radius:50%;display:grid;place-items:center;padding:0}
+      .calc-x:hover{background:var(--surface);color:var(--ink)}
+      .calc-screen{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+      .calc-display{font-size:26px;font-weight:800;line-height:1.15;word-break:break-all}
+      .calc-expr{font-size:13px;color:var(--ink-3);min-height:18px;margin-top:2px;word-break:break-all}
+      .calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+      .ck{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;height:52px;min-height:52px;font-size:18px;font-weight:700;padding:0}
+      .ck:active{background:var(--surface-2)}
+      .ck.fn{color:var(--brand-dark);background:var(--brand-soft);border-color:transparent}
+      .ck.op{color:var(--brand-dark);font-size:21px}
+      .ck.eq{background:var(--brand);border-color:transparent;color:#fff;font-size:21px}
+      .calc-actions{display:flex;gap:10px;margin-top:10px}
+      .calc-actions .btn-ghost,.calc-actions .btn-solid{flex:1;height:46px;font-size:15px}
+      #fCats{margin-top:8px}
       /* pemilih kategori: maksimal 2 baris terlihat (chip 38px + gap 8px); sisanya bisa di-scroll, dan daftar menyaring sendiri saat judul diketik */
       .cat-grid{display:flex;flex-wrap:wrap;gap:8px;max-height:84px;overflow-y:auto;overflow-x:hidden}
       .cat-chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:0 14px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer}
@@ -674,7 +698,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.0</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.1</span>
               </div>
             </div>
 
@@ -707,8 +731,59 @@
           <button id="typeIn" style="flex:1">Pemasukan</button>
         </div>
         <div class="field">
+          <label for="fDate">Tanggal</label>
+          <input id="fDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="fWallet">Dompet</label>
+          <select id="fWallet"></select>
+        </div>
+        <div class="field">
           <label for="fAmount">Jumlah (Rp)</label>
-          <input id="fAmount" class="amount-input num" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+          <div class="amount-wrap">
+            <input id="fAmount" class="amount-input amount-left num" type="text" inputmode="numeric" placeholder="0" autocomplete="off" />
+            <button type="button" class="calc-btn" id="calcOpen" aria-label="Buka kalkulator" title="Kalkulator">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+            </button>
+          </div>
+          <div class="calc" id="calcPanel" aria-label="Kalkulator">
+            <div class="calc-head">
+              <span>Kalkulator</span>
+              <button type="button" class="calc-x" id="calcClose" aria-label="Tutup kalkulator">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <div class="calc-screen">
+              <div class="calc-display num" id="calcDisplay">0</div>
+              <div class="calc-expr num" id="calcExpr"></div>
+            </div>
+            <div class="calc-grid" id="calcGrid">
+              <button type="button" class="ck fn" data-calc="C">C</button>
+              <button type="button" class="ck fn" data-calc="neg">±</button>
+              <button type="button" class="ck fn" data-calc="%">%</button>
+              <button type="button" class="ck op" data-calc="/">÷</button>
+              <button type="button" class="ck" data-calc="7">7</button>
+              <button type="button" class="ck" data-calc="8">8</button>
+              <button type="button" class="ck" data-calc="9">9</button>
+              <button type="button" class="ck op" data-calc="*">×</button>
+              <button type="button" class="ck" data-calc="4">4</button>
+              <button type="button" class="ck" data-calc="5">5</button>
+              <button type="button" class="ck" data-calc="6">6</button>
+              <button type="button" class="ck op" data-calc="-">−</button>
+              <button type="button" class="ck" data-calc="1">1</button>
+              <button type="button" class="ck" data-calc="2">2</button>
+              <button type="button" class="ck" data-calc="3">3</button>
+              <button type="button" class="ck op" data-calc="+">+</button>
+              <button type="button" class="ck fn" data-calc="back" aria-label="Hapus satu angka">⌫</button>
+              <button type="button" class="ck" data-calc="0">0</button>
+              <button type="button" class="ck" data-calc=",">,</button>
+              <button type="button" class="ck eq" data-calc="=">=</button>
+            </div>
+            <div class="calc-actions">
+              <button type="button" class="btn-ghost" id="calcCancel">Batal</button>
+              <button type="button" class="btn-solid" id="calcOk">✓ Pakai Hasil</button>
+            </div>
+          </div>
         </div>
         <div class="field">
           <label for="fTitle">Judul</label>
@@ -717,26 +792,13 @@
           <div class="auto-hint" id="autoCatHint" role="status"></div>
         </div>
         <div class="field">
-          <label>Kategori</label>
+          <label for="fCustomCat">Kategori</label>
+          <input id="fCustomCat" type="text" placeholder="cth. langganan, parkir" autocomplete="off" aria-label="Kategori lain — tulis sendiri" />
           <div class="cat-grid" id="fCats"></div>
-        </div>
-        <div class="field">
-          <label for="fCustomCat">Kategori lain — tulis sendiri</label>
-          <input id="fCustomCat" type="text" placeholder="cth. langganan, parkir" autocomplete="off" />
         </div>
         <div class="field">
           <label for="fNote">Keterangan (tidak wajib)</label>
           <input id="fNote" type="text" placeholder="cth. di Indomaret" autocomplete="off" />
-        </div>
-        <div style="display:flex;gap:10px">
-          <div class="field" style="flex:1">
-            <label for="fWallet">Dompet</label>
-            <select id="fWallet"></select>
-          </div>
-          <div class="field" style="flex:1">
-            <label for="fDate">Tanggal</label>
-            <input id="fDate" type="date" />
-          </div>
         </div>
         <div class="sheet-actions">
           <button class="btn-ghost" data-close>Batal</button>
@@ -1636,6 +1698,127 @@
       }
       ["fAmount","dAmount","pAmount"].forEach(function(id){ formatAmountInput(document.getElementById(id)); });
 
+      /* ================= KALKULATOR NOMINAL (v2.1) ================= */
+      /* Panel kalkulator di dalam sheet form transaksi. Nilai awal = isi
+         kolom Jumlah saat dibuka. Tombol ✓ menghitung dulu bila ada operasi
+         tertunda, lalu memasukkan hasilnya (dibulatkan ke rupiah penuh,
+         sesuai format nominal aplikasi) ke kolom Jumlah dan menutup panel.
+         Tombol ✕ / Batal menutup tanpa mengubah kolom Jumlah. */
+      var calcEntry = "0", calcAcc = null, calcOp = null, calcExpr = "", calcFresh = true;
+      var CALC_SYM = {"+":"+", "-":"−", "*":"×", "/":"÷"};
+      function calcFmt(str){
+        var neg = false;
+        str = String(str);
+        if (str.charAt(0) === "-"){ neg = true; str = str.slice(1); }
+        var parts = str.split(".");
+        var intPart = parts[0] === "" ? "0" : parts[0];
+        var grouped = Number(intPart).toLocaleString("id-ID");
+        var out = (neg ? "−" : "") + grouped;
+        if (parts.length > 1) out += "," + parts[1];
+        return out;
+      }
+      function calcVal(){ var v = parseFloat(calcEntry); return isNaN(v) ? 0 : v; }
+      function calcNumStr(v){
+        var r = Math.round(v * 100) / 100;
+        if (!isFinite(r)) r = 0;
+        return String(r);
+      }
+      function calcCompute(){
+        if (calcAcc === null || !calcOp) return calcVal();
+        var a = calcAcc, b = calcVal(), r;
+        if (calcOp === "+") r = a + b;
+        else if (calcOp === "-") r = a - b;
+        else if (calcOp === "*") r = a * b;
+        else r = (b === 0) ? a : a / b;
+        return r;
+      }
+      function calcRender(){
+        document.getElementById("calcDisplay").textContent = calcFmt(calcEntry);
+        document.getElementById("calcExpr").textContent = calcExpr;
+      }
+      function openCalc(){
+        var cur = parseAmount(document.getElementById("fAmount"));
+        calcEntry = cur ? String(cur) : "0";
+        calcAcc = null; calcOp = null; calcExpr = ""; calcFresh = true;
+        calcRender();
+        document.getElementById("calcPanel").classList.add("open");
+        blurActive();
+        var p = document.getElementById("calcPanel");
+        setTimeout(function(){ if (p.scrollIntoView) p.scrollIntoView({block:"nearest"}); }, 60);
+      }
+      function closeCalc(){
+        var p = document.getElementById("calcPanel");
+        if (p) p.classList.remove("open");
+      }
+      function calcPress(k){
+        if (/^[0-9]$/.test(k)){
+          if (calcFresh){
+            calcEntry = k; calcFresh = false;
+            if (!calcOp) calcExpr = "";
+          } else if (calcEntry.replace(/[^0-9]/g,"").length < 15){
+            calcEntry = (calcEntry === "0") ? k : calcEntry + k;
+          }
+        }
+        else if (k === ","){
+          if (calcFresh){ calcEntry = "0."; calcFresh = false; if (!calcOp) calcExpr = ""; }
+          else if (calcEntry.indexOf(".") === -1) calcEntry += ".";
+        }
+        else if (k === "C"){
+          calcEntry = "0"; calcAcc = null; calcOp = null; calcExpr = ""; calcFresh = true;
+        }
+        else if (k === "back"){
+          if (!calcFresh){
+            calcEntry = calcEntry.slice(0, -1);
+            if (calcEntry === "" || calcEntry === "-") calcEntry = "0";
+          }
+        }
+        else if (k === "neg"){
+          if (calcEntry !== "0" && calcEntry !== "0.")
+            calcEntry = calcEntry.charAt(0) === "-" ? calcEntry.slice(1) : "-" + calcEntry;
+        }
+        else if (k === "%"){
+          calcEntry = calcNumStr(calcVal() / 100); calcFresh = false;
+        }
+        else if (k === "+" || k === "-" || k === "*" || k === "/"){
+          if (calcOp && !calcFresh){
+            var r = calcCompute();
+            calcAcc = r; calcEntry = calcNumStr(r);
+          } else if (calcAcc === null){
+            calcAcc = calcVal();
+          }
+          calcOp = k;
+          calcExpr = calcFmt(calcNumStr(calcAcc)) + " " + CALC_SYM[k];
+          calcFresh = true;
+        }
+        else if (k === "="){
+          if (calcOp && calcAcc !== null){
+            calcExpr = calcFmt(calcNumStr(calcAcc)) + " " + CALC_SYM[calcOp] + " " + calcFmt(calcEntry) + " =";
+            calcEntry = calcNumStr(calcCompute());
+            calcAcc = null; calcOp = null; calcFresh = true;
+          }
+        }
+        else if (k === "ok"){
+          var res = (calcOp && calcAcc !== null) ? calcCompute() : calcVal();
+          var rounded = Math.round(res);
+          document.getElementById("fAmount").value = rounded ? rounded.toLocaleString("id-ID") : "";
+          closeCalc();
+          return;
+        }
+        /* ekspresi berjalan: tampilkan "acc op operand" selama operand diketik */
+        if (calcOp && calcAcc !== null && !calcFresh && k !== "="){
+          calcExpr = calcFmt(calcNumStr(calcAcc)) + " " + CALC_SYM[calcOp] + " " + calcFmt(calcEntry);
+        }
+        calcRender();
+      }
+      document.getElementById("calcOpen").addEventListener("click", openCalc);
+      document.getElementById("calcClose").addEventListener("click", closeCalc);
+      document.getElementById("calcCancel").addEventListener("click", closeCalc);
+      document.getElementById("calcOk").addEventListener("click", function(){ calcPress("ok"); });
+      document.getElementById("calcGrid").addEventListener("click", function(e){
+        var b = e.target.closest("[data-calc]");
+        if (b) calcPress(b.getAttribute("data-calc"));
+      });
+
       /* Tutup keyboard HP segera setelah chip/rekomendasi diketuk: lepas
          fokus dari elemen yang sedang aktif (input Judul, kolom kategori
          manual, dll). Mengetik seperti biasa tidak terpengaruh. */
@@ -1814,6 +1997,7 @@
       }
       function openTxModal(){
         editingTxId = null;
+        closeCalc();
         setTxFormMode(false);
         document.getElementById("fWallet").innerHTML = WALLETS.map(function(w){ return '<option value="'+w.id+'">'+esc(w.name)+'</option>'; }).join("");
         document.getElementById("fDate").value = txDayISO;
@@ -1829,6 +2013,7 @@
         for (var i=0;i<TRANSACTIONS.length;i++){ if (String(TRANSACTIONS[i].id)===String(id)){ t = TRANSACTIONS[i]; break; } }
         if (!t) return;
         editingTxId = t.id;
+        closeCalc();
         setTxFormMode(true);
         document.getElementById("fWallet").innerHTML = WALLETS.map(function(w){ return '<option value="'+w.id+'">'+esc(w.name)+'</option>'; }).join("");
         var parts = splitNote(t.note);
