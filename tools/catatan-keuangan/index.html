@@ -88,6 +88,7 @@
       .month-nav{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;height:44px}
       .month-nav button{border:0;background:transparent;width:36px;height:36px;min-height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
       .month-nav button:hover{background:var(--surface-2);color:var(--ink)}
+      .month-nav button svg{width:20px;height:20px}
       .month-nav .m-label{font-weight:700;font-size:16px;min-width:232px;text-align:center;white-space:nowrap}
       .btn-add{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:0 18px;height:44px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:7px;box-shadow:var(--shadow)}
       .btn-add:hover{background:var(--brand-dark)}
@@ -152,7 +153,7 @@
       .iseg button[data-filter="in"].on{background:var(--brand-soft);color:var(--in)}
       .iseg button[data-filter="out"].on{background:var(--out-soft);color:var(--out)}
       /* tombol siklus tunggal: periode & jenis transaksi (ketuk untuk berpindah) */
-      .cycle-btn{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 14px;height:44px;min-height:44px;font-weight:700;font-size:13.5px;color:var(--ink);box-shadow:var(--shadow);white-space:nowrap}
+      .cycle-btn{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 14px;height:44px;min-height:44px;font-weight:700;font-size:15px;color:var(--ink);box-shadow:var(--shadow);white-space:nowrap}
       .cycle-btn:hover{background:var(--surface-2)}
       .cycle-btn>svg:first-child{flex:0 0 18px;color:var(--brand-dark)}
       .cycle-btn .cyc-chev{flex:0 0 14px;color:var(--ink-3)}
@@ -223,7 +224,7 @@
       .rep-custom.show{display:flex}
       .rep-custom .field{flex:1 1 150px;margin-bottom:0}
       .rep-navrow{display:flex;align-items:center;gap:12px;margin-top:16px;background:var(--brand-soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-      .rep-navrow .btn-ghost{flex:0 0 auto;width:40px;height:40px;min-height:40px;padding:0;font-size:20px;line-height:1;background:var(--surface)}
+      .rep-navrow .btn-ghost{flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;font-size:24px;line-height:1;background:var(--surface)}
       .rep-period{flex:1;text-align:center;min-width:0}
       .rep-period-k{font-size:12px;font-weight:700;color:var(--ink-2)}
       .rep-period-v{font-size:19px;font-weight:800;letter-spacing:-.01em;margin-top:1px}
@@ -254,8 +255,8 @@
       .field input,.field select{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:0 12px;height:44px;font:inherit;font-size:15px}
       .field input:focus,.field select:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
       .amount-input{font-size:22px !important;font-weight:800;text-align:right}
-      /* pemilih kategori: maksimal 2 baris (chip 38px + gap 8px); sisanya muncul lewat penyaringan saat judul diketik */
-      .cat-grid{display:flex;flex-wrap:wrap;gap:8px;max-height:84px;overflow:hidden}
+      /* pemilih kategori: maksimal 2 baris terlihat (chip 38px + gap 8px); sisanya bisa di-scroll, dan daftar menyaring sendiri saat judul diketik */
+      .cat-grid{display:flex;flex-wrap:wrap;gap:8px;max-height:84px;overflow-y:auto;overflow-x:hidden}
       .cat-chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:0 14px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer}
       .cat-chip.on{border-color:var(--brand);background:var(--brand-soft);color:var(--ink)}
       .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
@@ -331,14 +332,14 @@
         .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "date filters";gap:8px;margin-bottom:16px;align-items:center}
         .topbar>div:first-child{grid-area:title;min-width:0}
         .topbar h1{font-size:21px}
-        .month-nav{grid-area:date;margin-left:0;justify-self:start;height:44px;min-width:0;justify-content:flex-start;padding:0 4px;gap:0;flex-wrap:nowrap}
-        .month-nav button{width:30px;height:38px;min-height:38px;flex:0 0 30px}
-        .month-nav button svg{width:16px;height:16px}
-        .month-nav .m-label{min-width:0;flex:0 1 auto;font-size:13px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+        .month-nav{grid-area:date;margin-left:0;justify-self:stretch;height:44px;min-width:0;justify-content:flex-start;padding:0 6px;gap:0;flex-wrap:nowrap}
+        .month-nav button{width:38px;height:38px;min-height:38px;flex:0 0 38px}
+        .month-nav button svg{width:20px;height:20px}
+        .month-nav .m-label{min-width:0;flex:1;font-size:15px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
         .m-long{display:none}
         .m-short{display:inline}
         .tx-icon-filters{grid-area:filters;gap:6px;flex:0 0 auto;flex-wrap:nowrap;margin-left:0;min-width:0}
-        .cycle-btn{height:44px;min-height:44px;padding:0 10px;font-size:12.5px;gap:5px;min-width:0}
+        .cycle-btn{height:44px;min-height:44px;padding:0 12px;font-size:15px;gap:5px;min-width:0}
         .cycle-btn>svg:first-child{flex-basis:16px;width:16px;height:16px}
         .cycle-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
         .cycle-btn .cyc-chev{display:none}
@@ -673,7 +674,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v1.9</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.0</span>
               </div>
             </div>
 
@@ -718,6 +719,10 @@
         <div class="field">
           <label>Kategori</label>
           <div class="cat-grid" id="fCats"></div>
+        </div>
+        <div class="field">
+          <label for="fCustomCat">Kategori lain — tulis sendiri</label>
+          <input id="fCustomCat" type="text" placeholder="cth. langganan, parkir" autocomplete="off" />
         </div>
         <div class="field">
           <label for="fNote">Keterangan (tidak wajib)</label>
@@ -917,9 +922,13 @@
       ];
 
       /* ================= NORMALISASI KATEGORI ================= */
-      /* Kategori dari server/lama bisa berupa nama tampilan, bukan kode.
-         Petakan ke kode resmi; yang tidak dikenal jatuh ke "lainnya"
-         supaya tidak pernah undefined dan tidak mematikan render. */
+      /* Kategori dari server/lama bisa berupa nama tampilan, bukan kode —
+         petakan ke kode resmi lewat CAT_ALIAS. Nilai lain yang tidak kosong
+         adalah KATEGORI KUSTOM (ditulis sendiri oleh pengguna di form):
+         dipertahankan apa adanya dan ditampilkan sebagai teksnya sendiri
+         (huruf pertama kapital), tidak lagi jatuh ke "lainnya". Hanya nilai
+         kosong/bukan string yang jatuh ke "lainnya", supaya cat apa pun
+         dari Firestore tidak pernah undefined dan tidak mematikan render. */
       var CAT_ALIAS = {
         "Makan dan Minum": "makan_minum",
         "belanja kebutuhan": "belanja_kebutuhan",
@@ -928,13 +937,31 @@
         "makan with keluarga": "makan_keluarga",
         "time with heart": "time_heart"
       };
+      var CUSTOM_CAT_COLORS = ["#8a6d4b","#c2517d","#5b7fa6","#3f9e63","#b97e10","#6f4e37","#4a6fa5","#7a6a2f"];
+      var CUSTOM_CAT_ICON = '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/>';
+      function capitalizeCatName(s){
+        s = String(s == null ? "" : s).trim();
+        return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+      }
+      function isCustomCat(cat){
+        return typeof cat === "string" && cat.trim() !== "" && !CATS[cat] && !CAT_ALIAS[cat];
+      }
+      function customCatDef(cat){
+        var key = String(cat).trim().toLowerCase(), h = 0;
+        for (var i=0;i<key.length;i++) h = (h*31 + key.charCodeAt(i)) % 997;
+        return { name: capitalizeCatName(cat), color: CUSTOM_CAT_COLORS[h % CUSTOM_CAT_COLORS.length], type:"out", icon: CUSTOM_CAT_ICON };
+      }
       function normalizeCat(cat){
         if (cat && CATS[cat]) return cat;
         if (cat && CAT_ALIAS[cat]) return CAT_ALIAS[cat];
+        if (typeof cat === "string" && cat.trim()) return cat.trim();
         return "lainnya";
       }
       function catDef(cat){
-        return CATS[normalizeCat(cat)] || CATS["lainnya"];
+        if (cat && CATS[cat]) return CATS[cat];
+        if (cat && CAT_ALIAS[cat]) return CATS[CAT_ALIAS[cat]];
+        if (typeof cat === "string" && cat.trim()) return customCatDef(cat);
+        return CATS["lainnya"];
       }
       function normalizeTxCats(list){
         if (!Array.isArray(list)) return list;
@@ -1609,12 +1636,25 @@
       }
       ["fAmount","dAmount","pAmount"].forEach(function(id){ formatAmountInput(document.getElementById(id)); });
 
+      /* Tutup keyboard HP segera setelah chip/rekomendasi diketuk: lepas
+         fokus dari elemen yang sedang aktif (input Judul, kolom kategori
+         manual, dll). Mengetik seperti biasa tidak terpengaruh. */
+      function blurActive(){
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      }
+      function customCatValue(){
+        var el = document.getElementById("fCustomCat");
+        return el ? el.value.trim() : "";
+      }
+
       /* --- transaksi baru --- */
       var formType = "out", formCat = "makan_minum";
       function setFormType(t){
         formType = t;
         document.getElementById("typeOut").classList.toggle("on", t==="out");
         document.getElementById("typeIn").classList.toggle("on", t==="in");
+        var ccEl = document.getElementById("fCustomCat");
+        if (ccEl) ccEl.value = "";
         /* default dompet untuk Pengeluaran: Tunai */
         if (t==="out"){
           var wSel = document.getElementById("fWallet");
@@ -1630,20 +1670,24 @@
       function renderFormCats(){
         var allKeys = Object.keys(CATS).filter(function(k){ return CATS[k].type===formType; });
         formCat = normalizeCat(formCat);
-        if (allKeys.indexOf(formCat)===-1) formCat = allKeys[0];
         /* Satu daftar kategori saja — tidak ada daftar terpisah. Kategori yang
-           pernah dipakai tampil lebih dulu (paling baru dipakai di depan), lalu
-           kategori lainnya. Daftar dibatasi 2 baris lewat CSS; saat judul diketik,
-           daftar ini menyaring sendiri: hanya kategori yang namanya cocok dengan
-           ketikan, atau kategori dari judul yang cocok, yang tampil. */
+           pernah dipakai tampil lebih dulu (paling baru dipakai di depan),
+           termasuk kategori kustom yang pernah ditulis sendiri, lalu kategori
+           tetap lainnya. Daftar dibatasi 2 baris terlihat lewat CSS (sisanya
+           bisa di-scroll); saat judul diketik, daftar ini menyaring sendiri:
+           hanya kategori yang namanya cocok dengan ketikan, atau kategori
+           dari judul yang cocok, yang tampil. */
         var seen = {}, histOrder = [];
         sortedTxs().forEach(function(t){
           var nc = normalizeCat(t.cat);
           if (t.type!==formType || seen[nc]) return;
-          if (catDef(nc).type!==formType) return;
+          /* kategori tetap dari jenis lain dilewati; kategori kustom lolos
+             karena jenisnya mengikuti jenis transaksi yang memakainya */
+          if (CATS[nc] && CATS[nc].type!==formType) return;
           seen[nc] = 1; histOrder.push(nc);
         });
         var keys = histOrder.concat(allKeys.filter(function(k){ return !seen[k]; }));
+        if (keys.indexOf(formCat)===-1) formCat = keys[0];
         var tInput = document.getElementById("fTitle");
         var q = tInput ? tInput.value.trim().toLowerCase() : "";
         if (q){
@@ -1658,16 +1702,22 @@
         }
         /* kategori yang sedang terpilih selalu ikut tampil */
         if (keys.indexOf(formCat)===-1) keys = [formCat].concat(keys);
+        /* selama kolom kategori manual terisi, tidak ada chip yang terpilih */
+        var manual = customCatValue();
         document.getElementById("fCats").innerHTML = keys.map(function(k){
-          return '<button type="button" class="cat-chip'+(k===formCat?" on":"")+'" data-cat="'+k+'">'+esc(catDef(k).name)+'</button>';
+          return '<button type="button" class="cat-chip'+((k===formCat && !manual)?" on":"")+'" data-cat="'+esc(k)+'">'+esc(catDef(k).name)+'</button>';
         }).join("");
         document.querySelectorAll("#fCats [data-cat]").forEach(function(b){
           b.addEventListener("click", function(){
             formCat = b.getAttribute("data-cat");
+            /* memilih chip mengosongkan kolom kategori manual */
+            var cc = document.getElementById("fCustomCat");
+            if (cc) cc.value = "";
             /* pilihan manual untuk judul ini tidak ditimpa auto-isi */
             lastAutoTitle = document.getElementById("fTitle").value.trim().toLowerCase();
             document.getElementById("autoCatHint").classList.remove("show");
             renderFormCats();
+            blurActive();
           });
         });
       }
@@ -1702,7 +1752,7 @@
             input.value = b.getAttribute("data-title");
             applyTitleAutoCat(true);
             renderTitleChips();
-            input.focus();
+            blurActive();
           });
         });
       }
@@ -1711,6 +1761,9 @@
         var hint = document.getElementById("autoCatHint");
         var val = input.value.trim().toLowerCase();
         if (!val){ hint.classList.remove("show"); lastAutoTitle = ""; return false; }
+        /* kategori yang ditulis sendiri di kolom manual tidak boleh ditimpa
+           oleh isi-otomatis dari riwayat judul */
+        if (customCatValue()){ hint.classList.remove("show"); return false; }
         var match = null;
         var list = sortedTxs();
         for (var i=0;i<list.length;i++){
@@ -1720,7 +1773,9 @@
         if (!force && lastAutoTitle===val) return true;
         lastAutoTitle = val;
         var mCat = normalizeCat(match.cat);
-        if (catDef(mCat) && catDef(mCat).type===formType){
+        /* transaksi yang cocok sudah pasti sejenis; kategori tetap dicek
+           jenisnya, kategori kustom mengikuti jenis transaksinya */
+        if (catDef(mCat) && (!CATS[mCat] || CATS[mCat].type===formType)){
           formCat = mCat;
           renderFormCats();
           hint.textContent = "Kategori otomatis: " + catDef(mCat).name;
@@ -1734,6 +1789,11 @@
         renderTitleChips();
         renderFormCats();
         applyTitleAutoCat(false);
+      });
+      /* mengetik di kolom kategori manual menetapkan kategori manual:
+         chip yang terpilih langsung lepas tampilannya */
+      document.getElementById("fCustomCat").addEventListener("input", function(){
+        renderFormCats();
       });
       /* --- mode edit transaksi ---
          editingTxId = id transaksi yang sedang diubah (null = mode catat baru).
@@ -1786,6 +1846,16 @@
         /* jaga judul/keterangan tetap persis milik transaksi (renderFormCats menyaring berdasar judul) */
         document.getElementById("fTitle").value = parts.title;
         document.getElementById("fNote").value = parts.ket;
+        /* kategori kustom (bukan kode CATS): kolom manual terisi teksnya dan
+           tidak ada chip yang terpilih; kategori tetap mengosongkan kolom */
+        var ncCat = normalizeCat(t.cat);
+        if (isCustomCat(ncCat)){
+          formCat = ncCat;
+          document.getElementById("fCustomCat").value = String(t.cat).trim();
+        } else {
+          document.getElementById("fCustomCat").value = "";
+        }
+        renderFormCats();
         openModal("txModal");
         setTimeout(function(){ document.getElementById("fAmount").focus(); }, 60);
       }
@@ -1804,7 +1874,9 @@
         if (!date){ toast("Pilih tanggal dulu ya"); return; }
         var title = document.getElementById("fTitle").value.trim();
         var ket = document.getElementById("fNote").value.trim();
-        var note = title ? (ket ? title + " — " + ket : title) : (ket || catDef(formCat).name);
+        /* kategori manual (sudah di-trim) menang atas chip yang dipilih */
+        var finalCat = customCatValue() || formCat;
+        var note = title ? (ket ? title + " — " + ket : title) : (ket || catDef(finalCat).name);
         var walletVal = document.getElementById("fWallet").value;
         var wasEditing = editingTxId !== null && editingTxId !== undefined;
         if (wasEditing){
@@ -1814,7 +1886,7 @@
           for (var i=0;i<TRANSACTIONS.length;i++){ if (String(TRANSACTIONS[i].id)===String(editingTxId)){ idx = i; break; } }
           if (idx === -1){ toast("Transaksi tidak ditemukan"); return; }
           var updatedTx = {
-            id: TRANSACTIONS[idx].id, type: formType, cat: formCat, amount: amt,
+            id: TRANSACTIONS[idx].id, type: formType, cat: finalCat, amount: amt,
             note: note, wallet: walletVal, date: date
           };
           TRANSACTIONS[idx] = updatedTx;
@@ -1829,7 +1901,7 @@
           return;
         }
         var newTx = {
-          id: genId(), type: formType, cat: formCat, amount: amt,
+          id: genId(), type: formType, cat: finalCat, amount: amt,
           note: note,
           wallet: walletVal, date: date
         };
