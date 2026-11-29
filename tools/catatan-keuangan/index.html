@@ -253,6 +253,35 @@
       .field{margin-bottom:13px}
       .field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px}
       .field input,.field select{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:0 12px;height:44px;font:inherit;font-size:15px}
+      /* v2.2 — Tanggal & Dompet bersebelahan dalam satu baris */
+      .field-row{display:flex;gap:12px;align-items:stretch}
+      .field-row .field{flex:1 1 0;min-width:0;margin-bottom:13px}
+      .field-row .field input,.field-row .field select{padding:0 8px;font-size:14.5px;width:100%;min-width:0}
+      /* v2.2 — Detail transaksi (preview) */
+      .detail-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+      .detail-head h2{flex:1;text-align:center;font-size:17px;margin:0;letter-spacing:-.01em}
+      .detail-icon-btn{width:40px;height:40px;min-height:40px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:grid;place-items:center;padding:0;flex:0 0 40px}
+      .detail-icon-btn:hover{background:var(--surface-2)}
+      .detail-icon-btn.danger{color:var(--out)}
+      .detail-icon-btn.danger:hover{background:var(--out-soft)}
+      .detail-head-actions{display:flex;gap:2px;flex:0 0 auto}
+      .detail-hero{text-align:center;padding:18px 8px 20px}
+      .detail-cat-ic{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px}
+      .detail-type{font-size:12.5px;font-weight:800;letter-spacing:.12em}
+      .detail-type.out{color:var(--out)} .detail-type.in{color:var(--in)}
+      .detail-amount{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
+      .detail-amount.out{color:var(--out)} .detail-amount.in{color:var(--in)}
+      .detail-datetime{font-size:13.5px;color:var(--ink-3);margin-top:6px;font-weight:600}
+      .detail-card{padding:6px 16px;margin-bottom:14px}
+      .detail-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+      .detail-row:last-child{border-bottom:0}
+      .detail-row-ic{width:38px;height:38px;border-radius:10px;background:var(--surface-2);color:var(--brand-dark);display:grid;place-items:center;flex:0 0 38px}
+      .detail-row-label{font-size:14px;color:var(--ink-2);flex:0 0 auto}
+      .detail-row-val{margin-left:auto;font-size:14.5px;font-weight:700;text-align:right;min-width:0;word-break:break-word}
+      .detail-cat-chip{display:inline-flex;align-items:center;background:var(--brand-soft);color:var(--brand-dark);font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px}
+      .detail-note-head{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink-2);padding:12px 0 6px}
+      .detail-note-body{font-size:14.5px;line-height:1.55;padding:0 0 14px;word-break:break-word}
+      .btn-danger{background:var(--out) !important;color:#fff !important}
       .field input:focus,.field select:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
       .amount-input{font-size:22px !important;font-weight:800;text-align:right}
       /* v2.1 — nominal form transaksi rata kiri + tombol kalkulator di ujung kanan kolom */
@@ -698,7 +727,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.1</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.2</span>
               </div>
             </div>
 
@@ -730,13 +759,19 @@
           <button id="typeOut" class="on" style="flex:1">Pengeluaran</button>
           <button id="typeIn" style="flex:1">Pemasukan</button>
         </div>
-        <div class="field">
-          <label for="fDate">Tanggal</label>
-          <input id="fDate" type="date" />
+        <div class="field-row">
+          <div class="field">
+            <label for="fDate">Tanggal</label>
+            <input id="fDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="fWallet">Dompet</label>
+            <select id="fWallet"></select>
+          </div>
         </div>
         <div class="field">
-          <label for="fWallet">Dompet</label>
-          <select id="fWallet"></select>
+          <label for="fTime">Waktu</label>
+          <input id="fTime" type="time" />
         </div>
         <div class="field">
           <label for="fAmount">Jumlah (Rp)</label>
@@ -890,6 +925,68 @@
         <div class="sheet-actions">
           <button class="btn-ghost" data-close>Batal</button>
           <button class="btn-solid" data-sync-action="restore-confirm">Ya, Pulihkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== DETAIL TRANSAKSI (preview v2.2) ======== -->
+    <div class="scrim" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="sheet detail-sheet">
+        <div class="detail-head">
+          <button type="button" class="detail-icon-btn" id="detailBack" aria-label="Kembali">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h2 id="detailTitle">Detail Transaksi</h2>
+          <div class="detail-head-actions">
+            <button type="button" class="detail-icon-btn" id="detailEdit" aria-label="Ubah transaksi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </button>
+            <button type="button" class="detail-icon-btn danger" id="detailDelete" aria-label="Hapus transaksi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="detail-hero">
+          <div class="detail-cat-ic" id="detailCatIc"></div>
+          <div class="detail-type" id="detailType">PENGELUARAN</div>
+          <div class="detail-amount num" id="detailAmount">- 0</div>
+          <div class="detail-datetime num" id="detailDateTime"></div>
+        </div>
+        <div class="card detail-card">
+          <div class="detail-row">
+            <div class="detail-row-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+            <div class="detail-row-label">Rekening</div>
+            <div class="detail-row-val" id="detailWallet"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-row-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></div>
+            <div class="detail-row-label">Judul</div>
+            <div class="detail-row-val" id="detailJudul"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-row-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg></div>
+            <div class="detail-row-label">Kategori</div>
+            <div class="detail-row-val"><span class="detail-cat-chip" id="detailCat"></span></div>
+          </div>
+        </div>
+        <div class="card detail-card" id="detailNoteCard" style="display:none">
+          <div class="detail-note-head">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+            Keterangan
+          </div>
+          <div class="detail-note-body" id="detailNote"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== KONFIRMASI HAPUS (dari detail) ======== -->
+    <div class="scrim" id="confirmDelModal" role="dialog" aria-modal="true" aria-labelledby="confirmDelTitle">
+      <div class="sheet">
+        <h2 id="confirmDelTitle">Hapus transaksi ini?</h2>
+        <p class="debt-meta" style="margin:0;line-height:1.6" id="confirmDelText">Transaksi akan dihapus permanen dan tidak bisa dikembalikan.</p>
+        <div class="sheet-actions">
+          <button class="btn-ghost" data-close>Batal</button>
+          <button class="btn-solid btn-danger" id="confirmDelBtn">Hapus</button>
         </div>
       </div>
     </div>
@@ -1116,6 +1213,20 @@
         var d = new Date(iso+"T00:00:00");
         return DAYS[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
       }
+      /* v2.2 — waktu transaksi ("HH:MM") */
+      function validTime(s){ return (typeof s==="string" && /^\d{2}:\d{2}$/.test(s)) ? s : ""; }
+      function nowTimeStr(){ var d=new Date(); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+      function fmtLongDate(iso){ var d=new Date(iso+"T00:00:00"); return d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear(); }
+      function fmtShortDate(iso){ var d=new Date(iso+"T00:00:00"); return d.getDate()+" "+MONTHS[d.getMonth()].slice(0,3)+" "+d.getFullYear(); }
+      function fmtListWhen(t){ var base=fmtShortDate(t.date); var tm=validTime(t.time); return tm ? base+" · "+tm : base; }
+      function fmtDetailWhen(t){ var base=fmtLongDate(t.date); var tm=validTime(t.time); return tm ? base+" · "+tm : base; }
+      /* urutan terbaru: tanggal turun, lalu jam turun, lalu id turun */
+      function cmpTxDesc(a,b){
+        if (a.date!==b.date) return b.date.localeCompare(a.date);
+        var ta=validTime(a.time)||"", tb=validTime(b.time)||"";
+        if (ta!==tb) return tb.localeCompare(ta);
+        return cmpIdDesc(a,b);
+      }
       function walletName(id){ for (var i=0;i<WALLETS.length;i++) if (WALLETS[i].id===id) return WALLETS[i].name; return id; }
       function iconSvg(cat, size){
         var c = catDef(cat);
@@ -1248,7 +1359,7 @@
         }).join("");
 
         /* transaksi terakhir */
-        var recent = TRANSACTIONS.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || cmpIdDesc(a,b); }).slice(0,6);
+        var recent = TRANSACTIONS.slice().sort(cmpTxDesc).slice(0,6);
         document.getElementById("recentList").innerHTML = recent.map(txRow).join("");
 
         /* hutang ringkas */
@@ -1270,8 +1381,8 @@
 
       function txRow(t){
         var c = catDef(t.cat);
-        return '<div class="tx" data-edit="'+esc(String(t.id))+'" role="button" tabindex="0" title="Ketuk untuk mengubah transaksi">'+txIcon(t.cat)+
-          '<div class="tx-main"><b>'+esc(t.note || c.name)+'</b><span>'+esc(c.name)+' · '+esc(walletName(t.wallet))+' · '+t.date.slice(8,10)+' '+MONTHS[parseInt(t.date.slice(5,7),10)-1]+'</span></div>'+
+        return '<div class="tx" data-edit="'+esc(String(t.id))+'" role="button" tabindex="0" title="Ketuk untuk melihat detail transaksi">'+txIcon(t.cat)+
+          '<div class="tx-main"><b>'+esc(t.note || c.name)+'</b><span>'+esc(c.name)+' · '+esc(walletName(t.wallet))+' · '+esc(fmtListWhen(t))+'</span></div>'+
           '<div class="tx-amt num '+(t.type==="in"?"amt-in":"amt-out")+'">'+(t.type==="in"?"+":"−")+' '+rp(t.amount)+'</div>'+
           '<button class="tx-del" data-del="'+t.id+'" aria-label="Hapus transaksi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg></button></div>';
       }
@@ -1314,7 +1425,7 @@
         var s = sums(list);
         document.getElementById("txSumIn").textContent = rp(s.in);
         document.getElementById("txSumOut").textContent = rp(s.out);
-        list.sort(function(a,b){ return b.date.localeCompare(a.date) || cmpIdDesc(a,b); });
+        list.sort(cmpTxDesc);
         var el = document.getElementById("txFullList");
         if (!list.length){ el.innerHTML = '<div class="empty">Tidak ada transaksi pada periode ini.</div>'; return; }
         var html = "", lastDay = "";
@@ -1652,7 +1763,7 @@
           return;
         }
         var ed = e.target.closest("[data-edit]");
-        if (ed){ openEditTx(ed.getAttribute("data-edit")); return; }
+        if (ed){ openDetailTx(ed.getAttribute("data-edit")); return; }
         var ew = e.target.closest("[data-edit-wallet]");
         if (ew){ openEditWallet(ew.getAttribute("data-edit-wallet")); return; }
         var pay = e.target.closest("[data-pay]");
@@ -1676,7 +1787,7 @@
         var ed = e.target && e.target.closest ? e.target.closest("[data-edit]") : null;
         if (ed && !e.target.closest("[data-del]")){
           e.preventDefault();
-          openEditTx(ed.getAttribute("data-edit"));
+          openDetailTx(ed.getAttribute("data-edit"));
           return;
         }
         var ew = e.target && e.target.closest ? e.target.closest("[data-edit-wallet]") : null;
@@ -1908,7 +2019,7 @@
       /* --- saran judul & kategori otomatis dari riwayat --- */
       var lastAutoTitle = "";
       function sortedTxs(){
-        return TRANSACTIONS.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || cmpIdDesc(a,b); });
+        return TRANSACTIONS.slice().sort(cmpTxDesc);
       }
       function titleHistory(){
         var seen = {}, out = [];
@@ -2001,6 +2112,7 @@
         setTxFormMode(false);
         document.getElementById("fWallet").innerHTML = WALLETS.map(function(w){ return '<option value="'+w.id+'">'+esc(w.name)+'</option>'; }).join("");
         document.getElementById("fDate").value = txDayISO;
+        document.getElementById("fTime").value = nowTimeStr();
         document.getElementById("fAmount").value = "";
         document.getElementById("fTitle").value = "";
         document.getElementById("fNote").value = "";
@@ -2021,6 +2133,7 @@
         document.getElementById("fNote").value = parts.ket;
         document.getElementById("fAmount").value = t.amount ? Number(t.amount).toLocaleString("id-ID") : "";
         document.getElementById("fDate").value = t.date || txDayISO;
+        document.getElementById("fTime").value = validTime(t.time) || nowTimeStr();
         formCat = normalizeCat(t.cat);
         setFormType(t.type === "in" ? "in" : "out");
         /* setFormType("out") memasang default dompet Tunai — kembalikan ke dompet transaksi ini */
@@ -2044,6 +2157,74 @@
         openModal("txModal");
         setTimeout(function(){ document.getElementById("fAmount").focus(); }, 60);
       }
+      /* --- detail transaksi (preview v2.2) ---
+         Ketuk baris transaksi membuka preview ini dulu, bukan langsung form
+         ubah. Pensil membuka form ubah yang sudah ada; tempat sampah meminta
+         konfirmasi dulu sebelum menghapus. */
+      var detailTxId = null;
+      function findTxById(id){
+        for (var i=0;i<TRANSACTIONS.length;i++){ if (String(TRANSACTIONS[i].id)===String(id)) return TRANSACTIONS[i]; }
+        return null;
+      }
+      function openDetailTx(id){
+        var t = findTxById(id);
+        if (!t) return;
+        detailTxId = t.id;
+        var c = catDef(t.cat);
+        var ic = document.getElementById("detailCatIc");
+        ic.innerHTML = iconSvg(t.cat, 38);
+        ic.style.background = c.color + "26";
+        ic.style.color = c.color;
+        var isIn = t.type === "in";
+        var typeEl = document.getElementById("detailType");
+        typeEl.textContent = isIn ? "PEMASUKAN" : "PENGELUARAN";
+        typeEl.className = "detail-type " + (isIn ? "in" : "out");
+        var amtEl = document.getElementById("detailAmount");
+        amtEl.textContent = (isIn ? "+ " : "- ") + Number(t.amount || 0).toLocaleString("id-ID");
+        amtEl.className = "detail-amount num " + (isIn ? "in" : "out");
+        document.getElementById("detailDateTime").textContent = fmtDetailWhen(t);
+        document.getElementById("detailWallet").textContent = walletName(t.wallet);
+        var parts = splitNote(t.note);
+        document.getElementById("detailJudul").textContent = parts.title || c.name;
+        document.getElementById("detailCat").textContent = c.name;
+        var noteCard = document.getElementById("detailNoteCard");
+        if (parts.ket){
+          noteCard.style.display = "";
+          document.getElementById("detailNote").textContent = parts.ket;
+        } else {
+          noteCard.style.display = "none";
+          document.getElementById("detailNote").textContent = "";
+        }
+        openModal("detailModal");
+      }
+      document.getElementById("detailBack").addEventListener("click", function(){
+        closeModal(document.getElementById("detailModal"));
+      });
+      document.getElementById("detailEdit").addEventListener("click", function(){
+        if (detailTxId === null || detailTxId === undefined) return;
+        var id = detailTxId;
+        closeModal(document.getElementById("detailModal"));
+        openEditTx(id);
+      });
+      document.getElementById("detailDelete").addEventListener("click", function(){
+        if (detailTxId === null || detailTxId === undefined) return;
+        var t = findTxById(detailTxId);
+        var parts = t ? splitNote(t.note) : {title:""};
+        document.getElementById("confirmDelText").textContent = "Hapus \"" + (parts.title || (t ? catDef(t.cat).name : "transaksi")) + "\"" + (t ? " (" + (t.type==="in" ? "+" : "-") + " " + Number(t.amount||0).toLocaleString("id-ID") + ")" : "") + "? Transaksi akan dihapus permanen dan tidak bisa dikembalikan.";
+        openModal("confirmDelModal");
+      });
+      document.getElementById("confirmDelBtn").addEventListener("click", function(){
+        if (detailTxId === null || detailTxId === undefined) return;
+        var id = String(detailTxId);
+        TRANSACTIONS = TRANSACTIONS.filter(function(t){ return String(t.id)!==id; });
+        fbRemove("transactions", id);
+        detailTxId = null;
+        closeModal(document.getElementById("confirmDelModal"));
+        closeModal(document.getElementById("detailModal"));
+        renderAll();
+        toast("Transaksi dihapus");
+      });
+
       /* Tombol + mengikuti halaman aktif: di Hutang membuka form hutang,
          di halaman lain (Transaksi) membuka form transaksi. */
       function openAddForView(){
@@ -2057,6 +2238,7 @@
         if (!amt){ toast("Isi jumlah dulu ya"); document.getElementById("fAmount").focus(); return; }
         var date = document.getElementById("fDate").value;
         if (!date){ toast("Pilih tanggal dulu ya"); return; }
+        var timeVal = validTime(document.getElementById("fTime").value) || nowTimeStr();
         var title = document.getElementById("fTitle").value.trim();
         var ket = document.getElementById("fNote").value.trim();
         /* kategori manual (sudah di-trim) menang atas chip yang dipilih */
@@ -2072,7 +2254,7 @@
           if (idx === -1){ toast("Transaksi tidak ditemukan"); return; }
           var updatedTx = {
             id: TRANSACTIONS[idx].id, type: formType, cat: finalCat, amount: amt,
-            note: note, wallet: walletVal, date: date
+            note: note, wallet: walletVal, date: date, time: timeVal
           };
           TRANSACTIONS[idx] = updatedTx;
           fbSave("transactions", updatedTx);
@@ -2088,7 +2270,7 @@
         var newTx = {
           id: genId(), type: formType, cat: finalCat, amount: amt,
           note: note,
-          wallet: walletVal, date: date
+          wallet: walletVal, date: date, time: timeVal
         };
         TRANSACTIONS.push(newTx);
         fbSave("transactions", newTx);
