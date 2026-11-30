@@ -236,6 +236,23 @@
       .bar-col.hl .bl{color:var(--brand-dark);font-weight:800}
       .bar-col.dim .bar-pair{opacity:.35}
 
+      /* v2.3 — Laporan dibuka sebagai daftar bulanan dulu (ala Rekap Sepran);
+         ketuk satu bulan untuk membuka rinciannya */
+      .rep-month-list{display:flex;flex-direction:column;gap:12px}
+      .rep-month{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;padding:16px 18px}
+      .rep-month:hover{border-color:var(--brand)}
+      .rep-month:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+      .rep-month-main{flex:1;min-width:0}
+      .rep-month-name{font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+      .rep-month-period{font-size:12.5px;color:var(--ink-2);font-weight:600;margin-top:1px}
+      .rep-month-rows{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+      .rep-month-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;font-size:14px}
+      .rep-month-row .k{color:var(--ink-2);font-weight:600}
+      .rep-month-row .v{font-weight:800;white-space:nowrap}
+      .rep-month-chev{flex:0 0 auto;color:var(--ink-3);display:grid;place-items:center}
+      .rep-back{display:inline-flex;align-items:center;gap:2px;margin:0 0 14px;font-size:14px}
+      .rep-back .rb-chev{font-size:22px;line-height:1;font-weight:400}
+
       .empty{padding:34px 10px;text-align:center;color:var(--ink-3);font-size:14px}
       .source-banner{display:flex;gap:10px;align-items:flex-start;background:var(--brand-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.5;color:var(--ink-2)}
       .source-banner b{color:var(--ink)}
@@ -603,6 +620,13 @@
 
         <!-- ======== VIEW: LAPORAN ======== -->
         <section class="view" id="view-laporan">
+          <!-- v2.3 — tampilan awal Laporan: daftar bulanan (ketuk bulan untuk rinciannya) -->
+          <div id="repListView">
+            <div class="rep-month-list" id="monthList"></div>
+          </div>
+          <!-- v2.3 — rincian bulan terpilih (tampilan laporan yang sudah ada) -->
+          <div id="repDetailView" style="display:none">
+          <button class="btn-ghost rep-back" id="repBack" type="button"><span class="rb-chev" aria-hidden="true">‹</span> Daftar Bulan</button>
           <div class="rep-navrow" style="margin:0 0 16px">
             <button class="btn-ghost" id="repPrev" aria-label="Periode sebelumnya">‹</button>
             <div class="rep-period">
@@ -640,6 +664,7 @@
               <h3>Ringkasan</h3>
               <div id="reportSummary" style="margin-top:8px"></div>
             </div>
+          </div>
           </div>
         </section>
 
@@ -727,7 +752,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.2</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.3</span>
               </div>
             </div>
 
@@ -1197,6 +1222,9 @@
         return new Date((mx || "2026-11-01") + "T00:00:00");
       })();
       var repFrom = "2026-11-01", repTo = "2026-11-30";
+      /* v2.3 — halaman Laporan punya dua tampilan: "list" (daftar bulanan,
+         tampilan awal) dan "detail" (rincian bulan terpilih) */
+      var repView = "list";
 
       function rp(n){ return "Rp" + Math.round(n).toLocaleString("id-ID"); }
       function rpShort(n){
@@ -1286,6 +1314,9 @@
         if (tfEl) tfEl.style.display = (view === "transaksi") ? "" : "none";
         var rfEl = document.getElementById("repIconFilters");
         if (rfEl) rfEl.style.display = (view === "laporan") ? "" : "none";
+        /* v2.3 — membuka Laporan selalu mulai dari daftar bulanan dulu */
+        if (view === "laporan"){ repView = "list"; try{ renderMonthList(); }catch(e){ console.error(e); } }
+        showRepView();
         /* Tombol + (mengambang & di atas) hanya tampil di halaman yang butuh
            memasukkan data — Transaksi dan Hutang — dan aksinya mengikuti
            halaman yang sedang aktif, seperti Sepran. */
@@ -1595,6 +1626,70 @@
           '<div class="budget-row"><div class="top"><span>Jumlah transaksi</span><b class="num">'+list.length+' catatan</b></div></div>';
       }
 
+      /* ================= v2.3: DAFTAR BULANAN LAPORAN ================= */
+      /* Daftar bulan yang punya transaksi, terbaru di atas. Angka dihitung
+         langsung dari TRANSACTIONS (pemasukan = type "in", pengeluaran = "out")
+         memakai helper sums() & monthTxs() yang sudah ada — bukan hardcode. */
+      function repMonths(){
+        var seen = {};
+        TRANSACTIONS.forEach(function(t){
+          var y = parseInt(t.date.slice(0,4),10), m = parseInt(t.date.slice(5,7),10)-1;
+          if (!isNaN(y) && !isNaN(m)) seen[y+"-"+m] = {y:y, m:m};
+        });
+        return Object.keys(seen).map(function(k){ return seen[k]; }).sort(function(a,b){ return (b.y-a.y) || (b.m-a.m); });
+      }
+      function fmtMonthPeriod(y, m){
+        function f(d){ return pad(d.getDate()) + " " + MONTHS[d.getMonth()].slice(0,3) + " " + d.getFullYear(); }
+        return f(new Date(y, m, 1)) + " – " + f(new Date(y, m+1, 0));
+      }
+      function renderMonthList(){
+        var el = document.getElementById("monthList");
+        if (!el) return;
+        var months = repMonths();
+        if (!months.length){
+          el.innerHTML = '<div class="card"><div class="empty">Belum ada transaksi. Catat transaksi pertamamu untuk melihat rekap per bulan di sini.</div></div>';
+          return;
+        }
+        el.innerHTML = months.map(function(mo){
+          var s = sums(monthTxs(mo.y, mo.m));
+          var diff = s.in - s.out;
+          return '<button type="button" class="card rep-month" data-rep-month="'+mo.y+'-'+(mo.m+1)+'" aria-label="Lihat rincian '+esc(MONTHS[mo.m])+' '+mo.y+'">'+
+            '<span class="rep-month-main">'+
+              '<span class="rep-month-name">'+esc(MONTHS[mo.m])+' '+mo.y+'</span>'+
+              '<span class="rep-month-period" style="display:block">'+fmtMonthPeriod(mo.y, mo.m)+'</span>'+
+              '<span class="rep-month-rows">'+
+                '<span class="rep-month-row"><span class="k">Pengeluaran</span><span class="v num" style="color:var(--out)">'+rp(s.out)+'</span></span>'+
+                '<span class="rep-month-row"><span class="k">Pemasukan</span><span class="v num" style="color:var(--in)">'+rp(s.in)+'</span></span>'+
+                '<span class="rep-month-row"><span class="k">Selisih</span><span class="v num" style="color:'+(diff<0?"var(--out)":"var(--in)")+'">'+(diff<0?"−":"")+rp(Math.abs(diff))+'</span></span>'+
+              '</span>'+
+            '</span>'+
+            '<span class="rep-month-chev" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>'+
+          '</button>';
+        }).join("");
+      }
+      /* tampilkan daftar bulanan atau rincian, sesuai repView; tombol siklus
+         periode di topbar hanya relevan (dan hanya tampil) di rincian */
+      function showRepView(){
+        var lv = document.getElementById("repListView");
+        var dv = document.getElementById("repDetailView");
+        if (lv) lv.style.display = (repView==="list") ? "" : "none";
+        if (dv) dv.style.display = (repView==="detail") ? "" : "none";
+        var rfEl = document.getElementById("repIconFilters");
+        if (rfEl) rfEl.style.display = (activeView==="laporan" && repView==="detail") ? "" : "none";
+      }
+      /* ketuk satu bulan → rincian bulan itu dengan periode Bulanan */
+      function openRepMonth(y, m){
+        cur.y = y; cur.m = m;
+        repMode = "bulanan";
+        repAnchor = new Date(y, m, 1);
+        repView = "detail";
+        renderRepCycleBtn();
+        renderAll();
+        showRepView();
+        var cEl = document.querySelector(".content");
+        if (cEl) cEl.scrollTop = 0;
+      }
+
       /* geser periode laporan maju/mundur */
       function repShift(dir){
         if (repMode==="harian") repAnchor = dAdd(repAnchor, dir);
@@ -1639,6 +1734,7 @@
         try{ renderTxList(); }catch(e){ console.error(e); }
         try{ renderDebts(); }catch(e){ console.error(e); }
         try{ renderReport(); }catch(e){ console.error(e); }
+        try{ renderMonthList(); }catch(e){ console.error(e); }
         try{ renderWallets(); }catch(e){ console.error(e); }
         /* renderSync HARUS selalu tercapai walau render lain error */
         try{ renderSync(); }catch(e){ console.error(e); }
@@ -1741,6 +1837,18 @@
       renderRepCycleBtn();
       document.getElementById("repPrev").addEventListener("click", function(){ repShift(-1); });
       document.getElementById("repNext").addEventListener("click", function(){ repShift(1); });
+      /* v2.3 — ketuk baris bulan di daftar → rincian bulan itu; tombol kembali → daftar */
+      document.getElementById("monthList").addEventListener("click", function(e){
+        var row = e.target.closest("[data-rep-month]");
+        if (!row) return;
+        var parts = row.getAttribute("data-rep-month").split("-");
+        openRepMonth(parseInt(parts[0],10), parseInt(parts[1],10)-1);
+      });
+      document.getElementById("repBack").addEventListener("click", function(){
+        repView = "list";
+        renderMonthList();
+        showRepView();
+      });
       document.getElementById("repFrom").addEventListener("change", function(){ if (this.value){ repFrom = this.value; renderReport(); } });
       document.getElementById("repTo").addEventListener("change", function(){ if (this.value){ repTo = this.value; renderReport(); } });
 
