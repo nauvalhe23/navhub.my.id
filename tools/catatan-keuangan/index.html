@@ -253,6 +253,19 @@
       .rep-back{display:inline-flex;align-items:center;gap:2px;margin:0 0 14px;font-size:14px}
       .rep-back .rb-chev{font-size:22px;line-height:1;font-weight:400}
 
+      /* v2.5 — baris "Kategori Pengeluaran Terbesar" & batang grafik Laporan
+         bisa diklik untuk melihat rincian transaksinya */
+      .rep-cat-row{cursor:pointer;border-radius:8px}
+      .rep-cat-row:hover,.rep-cat-row:active{background:var(--surface-2)}
+      .rep-cat-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+      .rep-cat-right{display:inline-flex;align-items:center;gap:7px}
+      .rep-cat-chev{color:var(--ink-3);font-size:21px;line-height:1;font-weight:400}
+      .bar-col[data-bucket]{cursor:pointer;border-radius:10px}
+      .bar-col[data-bucket]:hover,.bar-col[data-bucket]:active{background:var(--surface-2)}
+      .bar-col[data-bucket]:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+      .bar-col[data-bucket]:hover .bar-pair i{filter:brightness(1.15)}
+      .rep-drill-sub{text-align:center;font-size:13.5px;font-weight:700;color:var(--ink-2);margin:4px 0 8px}
+
       .empty{padding:34px 10px;text-align:center;color:var(--ink-3);font-size:14px}
       .source-banner{display:flex;gap:10px;align-items:flex-start;background:var(--brand-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.5;color:var(--ink-2)}
       .source-banner b{color:var(--ink)}
@@ -788,7 +801,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.4</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.5</span>
               </div>
             </div>
 
@@ -1025,6 +1038,21 @@
           <button class="btn-ghost" data-close>Batal</button>
           <button class="btn-solid" data-sync-action="restore-confirm">Ya, Pulihkan</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ======== RINCIAN LAPORAN (v2.5): transaksi per kategori / per batang grafik ======== -->
+    <div class="scrim" id="repDrillModal" role="dialog" aria-modal="true" aria-labelledby="repDrillTitle">
+      <div class="sheet">
+        <div class="detail-head">
+          <button type="button" class="detail-icon-btn" id="repDrillBack" aria-label="Kembali ke laporan">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h2 id="repDrillTitle">Rincian</h2>
+          <span style="flex:0 0 40px" aria-hidden="true"></span>
+        </div>
+        <div class="rep-drill-sub num" id="repDrillSub"></div>
+        <div class="tx-list" id="repDrillList"></div>
       </div>
     </div>
 
@@ -1672,11 +1700,14 @@
           var bs = sums(TRANSACTIONS.filter(function(t){ return t.date>=b.from && t.date<=b.to; }));
           b.in = bs.in; b.out = bs.out; return b;
         });
+        /* v2.5 — simpan bucket & label periode terakhir agar batang grafik
+           bisa diklik untuk membuka rincian transaksinya */
+        repLastBuckets = bars; repLastPeriodLabel = label;
         var max = 1;
         bars.forEach(function(x){ max = Math.max(max, x.in, x.out); });
-        document.getElementById("cashBars").innerHTML = bars.map(function(x){
+        document.getElementById("cashBars").innerHTML = bars.map(function(x, xi){
           var hi = Math.round(x.in/max*150), ho = Math.round(x.out/max*150);
-          return '<div class="bar-col'+(x.hl?" hl":(repMode==="harian"?" dim":""))+'"><div class="bar-pair"><i class="bi" style="height:'+Math.max(hi,3)+'px" title="Pemasukan '+rp(x.in)+'"></i><i class="bo" style="height:'+Math.max(ho,3)+'px" title="Pengeluaran '+rp(x.out)+'"></i></div><div class="bl">'+x.label+'</div></div>';
+          return '<div class="bar-col'+(x.hl?" hl":(repMode==="harian"?" dim":""))+'" data-bucket="'+xi+'" role="button" tabindex="0" aria-label="Lihat rincian transaksi '+esc(x.label)+'" title="Ketuk untuk melihat rincian transaksi"><div class="bar-pair"><i class="bi" style="height:'+Math.max(hi,3)+'px" title="Pemasukan '+rp(x.in)+'"></i><i class="bo" style="height:'+Math.max(ho,3)+'px" title="Pengeluaran '+rp(x.out)+'"></i></div><div class="bl">'+x.label+'</div></div>';
         }).join("");
 
         /* kategori terbesar pada periode ini */
@@ -1686,7 +1717,7 @@
         var totalOut = entries.reduce(function(a,e){ return a+e.amt; },0) || 1;
         document.getElementById("reportCats").innerHTML = entries.length ? entries.map(function(e){
           var pct = Math.round(e.amt/totalOut*100);
-          return '<div class="budget-row"><div class="top"><b>'+esc(catDef(e.cat).name)+'</b><span class="num">'+rp(e.amt)+' · '+pct+'%</span></div><div class="bar"><i style="width:'+pct+'%;background:'+catDef(e.cat).color+'"></i></div></div>';
+          return '<div class="budget-row rep-cat-row" data-rep-cat="'+esc(e.cat)+'" role="button" tabindex="0" aria-label="Lihat rincian kategori '+esc(catDef(e.cat).name)+'"><div class="top"><b>'+esc(catDef(e.cat).name)+'</b><span class="rep-cat-right"><span class="num">'+rp(e.amt)+' · '+pct+'%</span><span class="rep-cat-chev" aria-hidden="true">›</span></span></div><div class="bar"><i style="width:'+pct+'%;background:'+catDef(e.cat).color+'"></i></div></div>';
         }).join("") : '<div class="empty">Belum ada pengeluaran pada periode ini.</div>';
 
         var avgDay = Math.round(s.out / days);
@@ -1699,6 +1730,92 @@
           '<div class="budget-row"><div class="top"><span>Rata-rata pengeluaran / hari</span><b class="num">'+rp(avgDay)+'</b></div></div>'+
           '<div class="budget-row"><div class="top"><span>Jumlah transaksi</span><b class="num">'+list.length+' catatan</b></div></div>';
       }
+
+      /* ================= v2.5: RINCIAN DARI GRAFIK & KATEGORI LAPORAN ================= */
+      /* Ketuk batang grafik atau baris kategori terbesar membuka sheet
+         rincian berisi transaksi penyusunnya, dihitung langsung dari
+         TRANSACTIONS pada periode laporan yang sedang tampil. Ketuk salah
+         satu transaksinya membuka Detail Transaksi yang sudah ada
+         (lewat atribut data-edit, sama seperti di Transaksi/Beranda);
+         menutup detail kembali ke sheet rincian ini. */
+      var repLastBuckets = [], repLastPeriodLabel = "";
+      var repDrillCtx = null; /* {kind:"cat", cat} atau {kind:"bucket", from, to, title} */
+      function repPeriodList(){
+        var p = repPeriod(), sISO = dISO(p.start), eISO = dISO(p.end);
+        return TRANSACTIONS.filter(function(t){ return t.date>=sISO && t.date<=eISO; });
+      }
+      function repBucketTitle(b, idx){
+        var f = new Date(b.from+"T00:00:00"), t = new Date(b.to+"T00:00:00");
+        if (b.from===b.to) return fmtDate(b.from);
+        if (repMode==="bulanan") return "Minggu "+(idx+1)+" · "+fmtRange(f,t);
+        if (repMode==="tahunan") return MONTHS[f.getMonth()]+" "+f.getFullYear();
+        return b.label+" · "+fmtRange(f,t);
+      }
+      function openRepDrillCat(cat){
+        repDrillCtx = {kind:"cat", cat:cat};
+        renderRepDrill();
+        openModal("repDrillModal");
+      }
+      function openRepDrillBucket(idx){
+        var b = repLastBuckets[idx];
+        if (!b) return;
+        repDrillCtx = {kind:"bucket", from:b.from, to:b.to, title:repBucketTitle(b, idx)};
+        renderRepDrill();
+        openModal("repDrillModal");
+      }
+      function drillTxRow(t){
+        var c = catDef(t.cat);
+        var parts = splitNote(t.note);
+        var title = parts.title || t.note || c.name;
+        var meta = fmtListWhen(t) + " · " + walletName(t.wallet) + (parts.ket ? " · " + parts.ket : "");
+        return '<div class="tx" data-edit="'+esc(String(t.id))+'" role="button" tabindex="0" title="Ketuk untuk melihat detail transaksi">'+txIcon(t.cat)+
+          '<div class="tx-main"><b>'+esc(title)+'</b><span>'+esc(meta)+'</span></div>'+
+          '<div class="tx-amt num '+(t.type==="in"?"amt-in":"amt-out")+'">'+(t.type==="in"?"+":"−")+' '+rp(t.amount)+'</div></div>';
+      }
+      function renderRepDrill(){
+        if (!repDrillCtx) return;
+        var list, title, sub;
+        if (repDrillCtx.kind==="cat"){
+          list = repPeriodList().filter(function(t){ return t.type==="out" && t.cat===repDrillCtx.cat; });
+          var tot = list.reduce(function(a,t){ return a + t.amount; }, 0);
+          title = catDef(repDrillCtx.cat).name + " — " + repLastPeriodLabel;
+          sub = list.length + " transaksi · Total " + rp(tot);
+        } else {
+          var from = repDrillCtx.from, to = repDrillCtx.to;
+          list = TRANSACTIONS.filter(function(t){ return t.date>=from && t.date<=to; });
+          var ss = sums(list);
+          title = repDrillCtx.title;
+          sub = list.length + " transaksi · Masuk " + rp(ss.in) + " · Keluar " + rp(ss.out);
+        }
+        list = list.slice().sort(cmpTxDesc);
+        document.getElementById("repDrillTitle").textContent = title;
+        document.getElementById("repDrillSub").textContent = sub;
+        document.getElementById("repDrillList").innerHTML = list.length ? list.map(drillTxRow).join("") : '<div class="empty">Tidak ada transaksi</div>';
+      }
+      /* dipanggil dari renderAll: bila sheet rincian sedang terbuka dan data
+         berubah (ubah/hapus dari Detail Transaksi), isinya ikut segar */
+      function refreshRepDrill(){
+        var m = document.getElementById("repDrillModal");
+        if (m && m.classList.contains("open") && repDrillCtx) renderRepDrill();
+      }
+      document.getElementById("reportCats").addEventListener("click", function(e){
+        var row = e.target.closest("[data-rep-cat]");
+        if (row) openRepDrillCat(row.getAttribute("data-rep-cat"));
+      });
+      document.getElementById("cashBars").addEventListener("click", function(e){
+        var col = e.target.closest("[data-bucket]");
+        if (col) openRepDrillBucket(parseInt(col.getAttribute("data-bucket"),10));
+      });
+      document.getElementById("repDrillBack").addEventListener("click", function(){
+        closeModal(document.getElementById("repDrillModal"));
+      });
+      document.addEventListener("keydown", function(e){
+        if (e.key!=="Enter" && e.key!==" ") return;
+        var rc = e.target && e.target.closest ? e.target.closest("[data-rep-cat]") : null;
+        if (rc){ e.preventDefault(); openRepDrillCat(rc.getAttribute("data-rep-cat")); return; }
+        var bc = e.target && e.target.closest ? e.target.closest("[data-bucket]") : null;
+        if (bc){ e.preventDefault(); openRepDrillBucket(parseInt(bc.getAttribute("data-bucket"),10)); }
+      });
 
       /* ================= v2.3: DAFTAR BULANAN LAPORAN ================= */
       /* Daftar bulan yang punya transaksi, terbaru di atas. Angka dihitung
@@ -1809,6 +1926,7 @@
         try{ renderDebts(); }catch(e){ console.error(e); }
         try{ renderReport(); }catch(e){ console.error(e); }
         try{ renderMonthList(); }catch(e){ console.error(e); }
+        try{ refreshRepDrill(); }catch(e){ console.error(e); }
         try{ renderWallets(); }catch(e){ console.error(e); }
         /* renderSync HARUS selalu tercapai walau render lain error */
         try{ renderSync(); }catch(e){ console.error(e); }
