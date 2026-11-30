@@ -266,6 +266,18 @@
       .bar-col[data-bucket]:hover .bar-pair i{filter:brightness(1.15)}
       .rep-drill-sub{text-align:center;font-size:13.5px;font-weight:700;color:var(--ink-2);margin:4px 0 8px}
 
+      /* v2.6 — pengatur granularitas grafik (Harian / Mingguan) di rincian
+         laporan: pil tersegmentasi di samping judul grafik; hanya mengubah
+         pengelompokan batang, tidak mengubah angka laporan */
+      .rep-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+      .rep-chart-head h3{margin:0}
+      .rep-gran{flex:0 0 auto}
+      .rep-gran button.on{background:var(--brand);color:#fff;box-shadow:none}
+      /* grafik per hari dalam sebulan (28–31 batang): area bisa di-scroll
+         menyamping di dalam kartu, halaman sendiri tidak ikut melebar */
+      .bars.bars-scroll{overflow-x:auto;overflow-y:hidden;padding-bottom:8px;scrollbar-width:thin}
+      .bars.bars-scroll .bar-col{flex:1 0 42px}
+
       .empty{padding:34px 10px;text-align:center;color:var(--ink-3);font-size:14px}
       .source-banner{display:flex;gap:10px;align-items:flex-start;background:var(--brand-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.5;color:var(--ink-2)}
       .source-banner b{color:var(--ink)}
@@ -698,7 +710,13 @@
 
           <div class="grid">
             <div class="card span-12">
-              <h3 id="repChartTitle">Grafik per Minggu</h3>
+              <div class="rep-chart-head">
+                <h3 id="repChartTitle">Grafik per Minggu</h3>
+                <div class="seg rep-gran" id="repGranSeg" role="group" aria-label="Tampilan grafik" style="display:none">
+                  <button type="button" data-gran="harian">Harian</button>
+                  <button type="button" data-gran="mingguan">Mingguan</button>
+                </div>
+              </div>
               <div class="bars" id="cashBars"></div>
               <div class="chart-legend">
                 <span><span class="dot in"></span> Pemasukan</span>
@@ -801,7 +819,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.5</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.6</span>
               </div>
             </div>
 
@@ -1327,6 +1345,14 @@
       /* v2.3 — halaman Laporan punya dua tampilan: "list" (daftar bulanan,
          tampilan awal) dan "detail" (rincian bulan terpilih) */
       var repView = "list";
+      /* v2.6 — pilihan granularitas grafik dari pengguna ("harian"/"mingguan");
+         null = ikut default periode (Bulanan → mingguan, Mingguan → harian).
+         Direset ke null setiap kali bulan/periode laporan berganti. */
+      var repChartGran = null;
+      function repGranEffective(){
+        if (repChartGran) return repChartGran;
+        return repMode==="bulanan" ? "mingguan" : "harian";
+      }
 
       function rp(n){ return "Rp" + Math.round(n).toLocaleString("id-ID"); }
       function rpShort(n){
@@ -1623,18 +1649,36 @@
         if (f>t){ var tmp=f; f=t; t=tmp; }
         return {start:f, end:t};
       }
-      /* kelompok batang grafik sesuai mode */
+      /* kelompok batang grafik sesuai mode + pilihan granularitas (v2.6) */
       function repBuckets(p){
         var out = [];
         function push(label, from, to, hl){ out.push({label:label, from:dISO(from), to:dISO(to), hl:!!hl}); }
-        if (repMode==="harian" || repMode==="mingguan"){
+        if (repMode==="harian"){
           for (var i=0;i<7;i++){
             var d = dAdd(p.start, i);
-            push(DAYS[d.getDay()].slice(0,3), d, d, repMode==="harian" && dISO(d)===dISO(repAnchor));
+            push(DAYS[d.getDay()].slice(0,3), d, d, dISO(d)===dISO(repAnchor));
           }
-          return {title:"Grafik per Hari", hint: repMode==="harian" ? "Satu minggu yang memuat hari terpilih — batang terang adalah hari yang dipilih" : "Senin sampai Minggu pada minggu terpilih", buckets:out};
+          return {title:"Grafik per Hari", hint:"Satu minggu yang memuat hari terpilih — batang terang adalah hari yang dipilih", buckets:out};
+        }
+        if (repMode==="mingguan"){
+          /* v2.6 — "Mingguan" pada laporan mingguan: seluruh minggu jadi satu batang */
+          if (repGranEffective()==="mingguan"){
+            push("Minggu", p.start, p.end, false);
+            return {title:"Grafik per Minggu", hint:"Total satu minggu terpilih", buckets:out};
+          }
+          for (var i2=0;i2<7;i2++){
+            var d2 = dAdd(p.start, i2);
+            push(DAYS[d2.getDay()].slice(0,3), d2, d2, false);
+          }
+          return {title:"Grafik per Hari", hint:"Senin sampai Minggu pada minggu terpilih", buckets:out};
         }
         if (repMode==="bulanan"){
+          /* v2.6 — "Harian" pada laporan bulanan: satu batang per hari dalam bulan */
+          if (repGranEffective()==="harian"){
+            for (var dd = p.start; dd <= p.end; dd = dAdd(dd, 1))
+              push(String(dd.getDate()), dd, dd, false);
+            return {title:"Grafik per Hari", hint:"Pengeluaran & pemasukan per hari di bulan terpilih", buckets:out, daily:true};
+          }
           var d0 = p.start;
           while (d0 <= p.end){
             var d1 = dAdd(d0, 6); if (d1 > p.end) d1 = p.end;
@@ -1696,6 +1740,19 @@
         /* grafik sesuai kelompok periode */
         var bk = repBuckets(p);
         document.getElementById("repChartTitle").textContent = bk.title;
+        /* v2.6 — pengatur Harian/Mingguan hanya untuk periode Bulanan &
+           Mingguan; Tahunan/Harian/Bebas tetap seperti sebelumnya */
+        var granSeg = document.getElementById("repGranSeg");
+        if (granSeg){
+          var showGran = (repMode==="bulanan" || repMode==="mingguan");
+          granSeg.style.display = showGran ? "" : "none";
+          if (showGran){
+            var gEff = repGranEffective();
+            granSeg.querySelectorAll("[data-gran]").forEach(function(bn){
+              bn.classList.toggle("on", bn.getAttribute("data-gran")===gEff);
+            });
+          }
+        }
         var bars = bk.buckets.map(function(b){
           var bs = sums(TRANSACTIONS.filter(function(t){ return t.date>=b.from && t.date<=b.to; }));
           b.in = bs.in; b.out = bs.out; return b;
@@ -1705,9 +1762,15 @@
         repLastBuckets = bars; repLastPeriodLabel = label;
         var max = 1;
         bars.forEach(function(x){ max = Math.max(max, x.in, x.out); });
-        document.getElementById("cashBars").innerHTML = bars.map(function(x, xi){
+        var barsEl = document.getElementById("cashBars");
+        /* v2.6 — grafik harian sebulan: area grafik bisa di-scroll menyamping
+           dan label tanggal hanya tiap 5 hari (+ hari terakhir) agar tidak bertumpuk */
+        barsEl.classList.toggle("bars-scroll", !!bk.daily);
+        barsEl.innerHTML = bars.map(function(x, xi){
           var hi = Math.round(x.in/max*150), ho = Math.round(x.out/max*150);
-          return '<div class="bar-col'+(x.hl?" hl":(repMode==="harian"?" dim":""))+'" data-bucket="'+xi+'" role="button" tabindex="0" aria-label="Lihat rincian transaksi '+esc(x.label)+'" title="Ketuk untuk melihat rincian transaksi"><div class="bar-pair"><i class="bi" style="height:'+Math.max(hi,3)+'px" title="Pemasukan '+rp(x.in)+'"></i><i class="bo" style="height:'+Math.max(ho,3)+'px" title="Pengeluaran '+rp(x.out)+'"></i></div><div class="bl">'+x.label+'</div></div>';
+          var lbl = (bk.daily && xi % 5 !== 0 && xi !== bars.length-1) ? "" : x.label;
+          var ariaLbl = (x.from===x.to) ? fmtDate(x.from) : x.label;
+          return '<div class="bar-col'+(x.hl?" hl":(repMode==="harian"?" dim":""))+'" data-bucket="'+xi+'" role="button" tabindex="0" aria-label="Lihat rincian transaksi '+esc(ariaLbl)+'" title="Ketuk untuk melihat rincian transaksi"><div class="bar-pair"><i class="bi" style="height:'+Math.max(hi,3)+'px" title="Pemasukan '+rp(x.in)+'"></i><i class="bo" style="height:'+Math.max(ho,3)+'px" title="Pengeluaran '+rp(x.out)+'"></i></div><div class="bl">'+lbl+'</div></div>';
         }).join("");
 
         /* kategori terbesar pada periode ini */
@@ -1872,6 +1935,7 @@
       function openRepMonth(y, m){
         cur.y = y; cur.m = m;
         repMode = "bulanan";
+        repChartGran = null; /* v2.6 — buka bulan: granularitas kembali ke default (Mingguan) */
         repAnchor = new Date(y, m, 1);
         repView = "detail";
         renderRepCycleBtn();
@@ -1883,6 +1947,7 @@
 
       /* geser periode laporan maju/mundur */
       function repShift(dir){
+        repChartGran = null; /* v2.6 — periode bergeser: granularitas kembali ke default */
         if (repMode==="harian") repAnchor = dAdd(repAnchor, dir);
         else if (repMode==="mingguan") repAnchor = dAdd(repAnchor, dir*7);
         else if (repMode==="tahunan") repAnchor = new Date(repAnchor.getFullYear()+dir, repAnchor.getMonth(), 1);
@@ -2022,8 +2087,17 @@
       document.getElementById("repPeriodBtn").addEventListener("click", function(){
         var next = REP_PERIODS[(cycleIndex(REP_PERIODS, repMode) + 1) % REP_PERIODS.length];
         repMode = next.id;
+        repChartGran = null; /* v2.6 — periode berganti: granularitas kembali ke default */
         if (repMode==="bulanan") repAnchor = new Date(cur.y, cur.m, Math.min(repAnchor.getDate(), 28));
         renderRepCycleBtn();
+        renderReport();
+      });
+      /* v2.6 — pengatur granularitas grafik: hanya menggambar ulang grafik
+         (renderReport menghitung ulang dari data yang sama, angka lain tetap) */
+      document.getElementById("repGranSeg").addEventListener("click", function(e){
+        var bn = e.target.closest("[data-gran]");
+        if (!bn) return;
+        repChartGran = bn.getAttribute("data-gran");
         renderReport();
       });
       renderRepCycleBtn();
@@ -2041,8 +2115,8 @@
         renderMonthList();
         showRepView();
       });
-      document.getElementById("repFrom").addEventListener("change", function(){ if (this.value){ repFrom = this.value; renderReport(); } });
-      document.getElementById("repTo").addEventListener("change", function(){ if (this.value){ repTo = this.value; renderReport(); } });
+      document.getElementById("repFrom").addEventListener("change", function(){ if (this.value){ repFrom = this.value; repChartGran = null; renderReport(); } });
+      document.getElementById("repTo").addEventListener("change", function(){ if (this.value){ repTo = this.value; repChartGran = null; renderReport(); } });
 
       /* ================= DELETE ================= */
       document.addEventListener("click", function(e){
