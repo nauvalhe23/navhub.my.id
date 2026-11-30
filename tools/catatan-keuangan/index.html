@@ -819,7 +819,7 @@
                   <b>Versi aplikasi</b>
                   <div class="hint">Sinkron realtime antarperangkat via Firebase Firestore</div>
                 </div>
-                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.6</span>
+                <span style="font-size:14px;font-weight:800;color:var(--ink-2)">v2.7</span>
               </div>
             </div>
 
@@ -1255,10 +1255,24 @@
         for (var i=0;i<key.length;i++) h = (h*31 + key.charCodeAt(i)) % 997;
         return { name: capitalizeCatName(cat), color: CUSTOM_CAT_COLORS[h % CUSTOM_CAT_COLORS.length], type:"out", icon: CUSTOM_CAT_ICON };
       }
-      function normalizeCat(cat){
+      function normalizeCat(cat, type){
         if (cat && CATS[cat]) return cat;
         if (cat && CAT_ALIAS[cat]) return CAT_ALIAS[cat];
-        if (typeof cat === "string" && cat.trim()) return cat.trim();
+        if (typeof cat === "string" && cat.trim()){
+          var s = cat.trim(), low = s.toLowerCase(), nameHit = null, nk, na;
+          /* v2.7 — nama tampilan kategori dikenal (kini ikut terisi di kolom
+             kategori manual saat chip diklik / mode ubah) dipetakan kembali
+             ke kodenya, tanpa membedakan huruf besar/kecil; bila jenis
+             transaksi diketahui, kode yang jenisnya cocok didahulukan */
+          for (nk in CATS){
+            if (CATS[nk].name.toLowerCase() !== low) continue;
+            if (type && CATS[nk].type === type) return nk;
+            if (!nameHit) nameHit = nk;
+          }
+          for (na in CAT_ALIAS){ if (na.toLowerCase() === low) return CAT_ALIAS[na]; }
+          if (nameHit) return nameHit;
+          return s;
+        }
         return "lainnya";
       }
       function catDef(cat){
@@ -1269,7 +1283,7 @@
       }
       function normalizeTxCats(list){
         if (!Array.isArray(list)) return list;
-        list.forEach(function(t){ if (t) t.cat = normalizeCat(t.cat); });
+        list.forEach(function(t){ if (t) t.cat = normalizeCat(t.cat, t.type); });
         return list;
       }
 
@@ -2314,6 +2328,13 @@
         var el = document.getElementById("fCustomCat");
         return el ? el.value.trim() : "";
       }
+      /* v2.7 — teks yang tampil di kolom kategori untuk sebuah kategori:
+         kategori dikenal memakai nama tampilannya ("belanja",
+         "Makan dan Minum"), kategori kustom memakai teks aslinya apa
+         adanya supaya tersimpan kembali persis sama seperti sebelumnya */
+      function catFieldText(k){
+        return CATS[k] ? CATS[k].name : k;
+      }
 
       /* --- transaksi baru --- */
       var formType = "out", formCat = "makan_minum";
@@ -2323,6 +2344,7 @@
         document.getElementById("typeIn").classList.toggle("on", t==="in");
         var ccEl = document.getElementById("fCustomCat");
         if (ccEl) ccEl.value = "";
+        autoCatFilledName = "";
         /* default dompet untuk Pengeluaran: Tunai */
         if (t==="out"){
           var wSel = document.getElementById("fWallet");
@@ -2370,17 +2392,23 @@
         }
         /* kategori yang sedang terpilih selalu ikut tampil */
         if (keys.indexOf(formCat)===-1) keys = [formCat].concat(keys);
-        /* selama kolom kategori manual terisi, tidak ada chip yang terpilih */
+        /* v2.7 — chip terpilih tetap tersorot selama isi kolom kategori
+           manual sama dengan nama chip itu (klik chip kini mengisi kolom);
+           teks manual yang berbeda melepas sorotan chip seperti sebelumnya */
         var manual = customCatValue();
         document.getElementById("fCats").innerHTML = keys.map(function(k){
-          return '<button type="button" class="cat-chip'+((k===formCat && !manual)?" on":"")+'" data-cat="'+esc(k)+'">'+esc(catDef(k).name)+'</button>';
+          var on = k===formCat && (!manual || manual.toLowerCase()===catFieldText(k).toLowerCase());
+          return '<button type="button" class="cat-chip'+(on?" on":"")+'" data-cat="'+esc(k)+'">'+esc(catDef(k).name)+'</button>';
         }).join("");
         document.querySelectorAll("#fCats [data-cat]").forEach(function(b){
           b.addEventListener("click", function(){
             formCat = b.getAttribute("data-cat");
-            /* memilih chip mengosongkan kolom kategori manual */
+            /* v2.7 — memilih chip kini ikut mengisi kolom kategori manual
+               dengan nama chip itu, supaya pilihan terlihat juga di kolom;
+               klik chip lain mengganti isi kolom mengikuti chip barunya */
             var cc = document.getElementById("fCustomCat");
-            if (cc) cc.value = "";
+            if (cc) cc.value = catFieldText(formCat);
+            autoCatFilledName = "";
             /* pilihan manual untuk judul ini tidak ditimpa auto-isi */
             lastAutoTitle = document.getElementById("fTitle").value.trim().toLowerCase();
             document.getElementById("autoCatHint").classList.remove("show");
@@ -2392,6 +2420,10 @@
 
       /* --- saran judul & kategori otomatis dari riwayat --- */
       var lastAutoTitle = "";
+      /* v2.7 — teks yang terakhir ditulis isi-otomatis ke kolom kategori
+         manual; membedakan isi otomatis (boleh diperbarui saat judul
+         berubah) dari ketikan pengguna / pilihan chip (tidak ditimpa) */
+      var autoCatFilledName = "";
       function sortedTxs(){
         return TRANSACTIONS.slice().sort(cmpTxDesc);
       }
@@ -2429,9 +2461,12 @@
         var hint = document.getElementById("autoCatHint");
         var val = input.value.trim().toLowerCase();
         if (!val){ hint.classList.remove("show"); lastAutoTitle = ""; return false; }
-        /* kategori yang ditulis sendiri di kolom manual tidak boleh ditimpa
-           oleh isi-otomatis dari riwayat judul */
-        if (customCatValue()){ hint.classList.remove("show"); return false; }
+        /* kategori yang ditulis sendiri di kolom manual (atau dipilih
+           lewat chip) tidak boleh ditimpa oleh isi-otomatis dari riwayat
+           judul; isi yang berasal dari isi-otomatis sebelumnya boleh
+           diperbarui mengikuti judul yang sedang diketik */
+        var manualNow = customCatValue();
+        if (manualNow && manualNow !== autoCatFilledName){ hint.classList.remove("show"); return false; }
         var match = null;
         var list = sortedTxs();
         for (var i=0;i<list.length;i++){
@@ -2445,6 +2480,12 @@
            jenisnya, kategori kustom mengikuti jenis transaksinya */
         if (catDef(mCat) && (!CATS[mCat] || CATS[mCat].type===formType)){
           formCat = mCat;
+          /* v2.7 — kategori hasil isi-otomatis juga ditulis ke kolom
+             kategori manual, supaya terlihat di kolom (di titik ini kolom
+             masih kosong atau berisi hasil isi-otomatis sebelumnya) */
+          autoCatFilledName = catFieldText(mCat);
+          var ccA = document.getElementById("fCustomCat");
+          if (ccA) ccA.value = autoCatFilledName;
           renderFormCats();
           hint.textContent = "Kategori otomatis: " + catDef(mCat).name;
           hint.classList.add("show");
@@ -2630,14 +2671,17 @@
         /* jaga judul/keterangan tetap persis milik transaksi (renderFormCats menyaring berdasar judul) */
         document.getElementById("fTitle").value = parts.title;
         document.getElementById("fNote").value = parts.ket;
-        /* kategori kustom (bukan kode CATS): kolom manual terisi teksnya dan
-           tidak ada chip yang terpilih; kategori tetap mengosongkan kolom */
+        /* v2.7 — kolom kategori manual selalu terisi nama kategori
+           transaksi ini: kategori kustom memakai teks aslinya (perilaku
+           lama), kategori dikenal memakai nama tampilannya, supaya
+           konsisten terlihat di kolom */
         var ncCat = normalizeCat(t.cat);
+        autoCatFilledName = "";
         if (isCustomCat(ncCat)){
           formCat = ncCat;
           document.getElementById("fCustomCat").value = String(t.cat).trim();
         } else {
-          document.getElementById("fCustomCat").value = "";
+          document.getElementById("fCustomCat").value = catDef(ncCat).name;
         }
         renderFormCats();
         openModal("txModal");
@@ -2727,8 +2771,10 @@
         var timeVal = validTime(formTime) || nowTimeStr();
         var title = document.getElementById("fTitle").value.trim();
         var ket = document.getElementById("fNote").value.trim();
-        /* kategori manual (sudah di-trim) menang atas chip yang dipilih */
-        var finalCat = customCatValue() || formCat;
+        /* kategori manual (sudah di-trim) menang atas chip yang dipilih;
+           nama kategori dikenal dipetakan kembali ke kode CATS-nya lewat
+           normalizeCat, nama kustom tersimpan apa adanya */
+        var finalCat = normalizeCat(customCatValue() || formCat, formType);
         var note = title ? (ket ? title + " — " + ket : title) : (ket || catDef(finalCat).name);
         var walletVal = document.getElementById("fWallet").value;
         var wasEditing = editingTxId !== null && editingTxId !== undefined;
