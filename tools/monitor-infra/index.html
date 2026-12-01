@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Monitor Infrastruktur — NavHub</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0e100d; --panel:#191c17; --panel-2:#1f231c; --line:#2a2f26;
+    --ink:#e9ebe4; --ink-2:#a8b09d; --ink-3:#6f7867;
+    --lime:#b7d929; --lime-soft:#26301a; --green:#4ade80;
+    --red:#f0776e; --red-soft:#3d2220; --amber:#e0a93e; --amber-soft:#3a2f16;
+    --blue:#6ea8e8; --radius:14px;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  a{color:var(--lime); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1120px; margin:0 auto; padding:20px 16px 48px}
+  /* ---------- header ---------- */
+  header.top{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px}
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .brand .logo{
+    width:42px; height:42px; border-radius:12px; flex:0 0 auto;
+    background:var(--lime); color:#131603; display:flex; align-items:center; justify-content:center;
+    font-family:"Sora",sans-serif; font-weight:800; font-size:19px;
+  }
+  .brand h1{font-family:"Sora",sans-serif; font-size:20px; line-height:1.15; margin:0}
+  .brand p{margin:2px 0 0; color:var(--ink-2); font-size:13px}
+  .brand p a{color:var(--ink-2)}
+  .actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .badge{
+    display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:999px;
+    font-size:13px; font-weight:700; border:1px solid var(--line); background:var(--panel);
+  }
+  .badge .dot{width:9px; height:9px; border-radius:50%; background:var(--ink-3)}
+  .badge.ok{color:var(--green); border-color:#1f4d33; background:#122019}
+  .badge.ok .dot{background:var(--green)}
+  .badge.warn{color:var(--amber); border-color:#57451a; background:#241d0e}
+  .badge.warn .dot{background:var(--amber)}
+  .badge.bad{color:var(--red); border-color:#5b2a26; background:#2a1715}
+  .badge.bad .dot{background:var(--red)}
+  .btn{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    font:700 13px "Manrope",sans-serif; padding:9px 14px; border-radius:10px; cursor:pointer;
+  }
+  .btn:hover{border-color:var(--lime)}
+  .btn.primary{background:var(--lime); color:#131603; border-color:var(--lime)}
+  .btn:disabled{opacity:.55; cursor:default}
+  .countdown{font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--ink-3)}
+  /* ---------- banner ---------- */
+  .banner{
+    display:none; margin:0 0 16px; padding:12px 14px; border-radius:12px; font-size:14px; line-height:1.5;
+    border:1px solid #57451a; background:var(--amber-soft); color:#f3d9a0;
+  }
+  .banner.show{display:block}
+  .banner.err{border-color:#5b2a26; background:var(--red-soft); color:#f6b3ae}
+  /* ---------- kartu ringkasan ---------- */
+  .summary{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow);
+  }
+  .card h2{font-family:"Sora",sans-serif; font-size:15px; margin:0 0 12px}
+  .sum .label{font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-2)}
+  .sum .value{font-family:"Sora",sans-serif; font-size:26px; font-weight:800; margin:6px 0 2px; line-height:1.1}
+  .sum .value small{font-size:14px; color:var(--ink-2); font-weight:600}
+  .sum .sub{font-size:12.5px; color:var(--ink-2); line-height:1.45; min-height:18px}
+  .bar{height:8px; border-radius:99px; background:#262b22; overflow:hidden; margin-top:12px}
+  .bar > i{display:block; height:100%; border-radius:99px; background:var(--lime); width:0; transition:width .5s ease}
+  .bar > i.warn{background:var(--amber)}
+  .bar > i.bad{background:var(--red)}
+  /* ---------- tabel worker ---------- */
+  table.workers{width:100%; border-collapse:collapse; font-size:14px}
+  table.workers th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--ink-3); padding:8px 10px; border-bottom:1px solid var(--line); font-weight:700;
+  }
+  table.workers td{padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:middle}
+  table.workers tr:last-child td{border-bottom:0}
+  td.num, th.num{text-align:right; font-family:"JetBrains Mono",monospace}
+  .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px}
+  .pill .dot{width:7px; height:7px; border-radius:50%}
+  .pill.ok{color:var(--green); background:#122019}
+  .pill.ok .dot{background:var(--green)}
+  .pill.na{color:var(--ink-2); background:#22261f}
+  .pill.na .dot{background:var(--ink-3)}
+  .pill.bad{color:var(--red); background:var(--red-soft)}
+  .pill.bad .dot{background:var(--red)}
+  .mono{font-family:"JetBrains Mono",monospace; font-size:13px}
+  /* ---------- duo ---------- */
+  .duo{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+  .kv{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--ink-2)}
+  .kv .v{font-weight:700; text-align:right}
+  .kv .v.mono{font-family:"JetBrains Mono",monospace; font-size:13px}
+  .note{font-size:12.5px; color:var(--ink-3); line-height:1.55; margin:12px 0 0}
+  .note b{color:var(--ink-2)}
+  .health-row{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .health-row:last-child{border-bottom:0}
+  .health-row .nm{flex:1; min-width:0}
+  .health-row .nm small{display:block; color:var(--ink-3); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .health-row .ms{font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--ink-2)}
+  footer{margin-top:18px; color:var(--ink-3); font-size:12.5px; line-height:1.6}
+  footer .mono{font-size:12px}
+  .skeleton{color:var(--ink-3)}
+  /* ---------- responsif ---------- */
+  @media (max-width:900px){
+    .summary{grid-template-columns:repeat(2,1fr)}
+    .duo{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 40px}
+    .brand h1{font-size:18px}
+    .summary{grid-template-columns:1fr}
+    .sum .value{font-size:24px}
+    table.workers thead{display:none}
+    table.workers, table.workers tbody, table.workers tr, table.workers td{display:block; width:100%}
+    table.workers tr{border:1px solid var(--line); border-radius:12px; padding:6px 12px; margin-bottom:10px}
+    table.workers td{border-bottom:0; padding:7px 0; display:flex; justify-content:space-between; align-items:center; gap:10px}
+    table.workers td::before{content:attr(data-label); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-3); font-weight:700}
+    table.workers td.num{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <h1>Monitor Infrastruktur</h1>
+        <p>Cloudflare + Supabase Raja Stok &middot; <a href="https://navhub.my.id/">← Kembali ke NavHub</a></p>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="badge" id="overallBadge"><span class="dot"></span><span id="overallText">Memuat…</span></span>
+      <button class="btn primary" id="refreshBtn" type="button">↻ Segarkan</button>
+      <span class="countdown" id="countdown">60 dtk</span>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <section class="summary" aria-label="Ringkasan">
+    <div class="card sum">
+      <div class="label">Request Worker hari ini</div>
+      <div class="value" id="reqValue">—</div>
+      <div class="sub" id="reqSub">Memuat…</div>
+      <div class="bar"><i id="reqBar"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Error Worker hari ini</div>
+      <div class="value" id="errValue">—</div>
+      <div class="sub" id="errSub">Memuat…</div>
+      <div class="bar"><i id="errBar"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Ukuran Database</div>
+      <div class="value" id="dbValue">—</div>
+      <div class="sub" id="dbSub">Memuat…</div>
+      <div class="bar"><i id="dbBar"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Storage Produk</div>
+      <div class="value" id="stValue">—</div>
+      <div class="sub" id="stSub">Memuat…</div>
+      <div class="bar"><i id="stBar"></i></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Workers">
+    <h2>Workers Cloudflare <span style="color:var(--ink-3); font-family:Manrope; font-size:12px; font-weight:600" id="cfDate"></span></h2>
+    <table class="workers">
+      <thead><tr><th>Worker</th><th class="num">Request</th><th class="num">Error</th><th>Status</th></tr></thead>
+      <tbody id="workersBody"><tr><td colspan="4" class="skeleton">Memuat data Worker…</td></tr></tbody>
+    </table>
+    <p class="note" id="cfNote"></p>
+  </section>
+
+  <div class="duo">
+    <section class="card" aria-label="Supabase">
+      <h2>Supabase</h2>
+      <div class="kv"><span class="k">Proyek</span><span class="v mono" id="sbProject">—</span></div>
+      <div class="kv"><span class="k">Produk</span><span class="v" id="sbProducts">—</span></div>
+      <div class="kv"><span class="k">Varian</span><span class="v" id="sbVariants">—</span></div>
+      <div class="kv"><span class="k">Pengguna Auth</span><span class="v" id="sbAuth">—</span></div>
+      <div class="kv"><span class="k">Koneksi DB aktif</span><span class="v" id="sbConn">—</span></div>
+      <div class="kv"><span class="k">File di bucket produk</span><span class="v" id="sbObjects">—</span></div>
+      <p class="note" id="sbNote"></p>
+    </section>
+
+    <section class="card" aria-label="Integrasi dan Live">
+      <h2>Integrasi &amp; Live</h2>
+      <div id="healthList"><p class="skeleton">Memuat status layanan…</p></div>
+      <p class="note"><b>Bandwidth Supabase</b> tidak bisa dibaca otomatis — cek manual di dashboard Supabase.</p>
+    </section>
+  </div>
+
+  <footer>
+    Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; Diperbarui <span id="updatedAt">—</span>
+    <span id="cachedTag"></span><br />
+    Jatah gratis: 100.000 request Worker/hari &middot; DB 500 MB &middot; Storage 1 GB &middot; bandwidth 2 GB/bulan.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var API = "https://raja-stok-monitor.nauvalhe23.workers.dev/api/status";
+  var REFRESH_SEC = 60;
+  var remaining = REFRESH_SEC;
+  var timer = null;
+  var lastData = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function fmtNum(n){
+    if (n === null || n === undefined) return "—";
+    return Number(n).toLocaleString("id-ID");
+  }
+  function fmtBytes(b){
+    if (b === null || b === undefined) return "—";
+    if (b < 1024) return b + " B";
+    if (b < 1024*1024) return (b/1024).toFixed(1).replace(".", ",") + " KB";
+    if (b < 1024*1024*1024) return (b/1024/1024).toFixed(1).replace(".", ",") + " MB";
+    return (b/1024/1024/1024).toFixed(2).replace(".", ",") + " GB";
+  }
+  function pct(part, whole){
+    if (!whole) return 0;
+    return Math.min(100, Math.max(0, (part/whole)*100));
+  }
+  function setBar(el, p, cls){
+    el.style.width = p + "%";
+    el.className = cls || "";
+  }
+  function showBanner(msg, isErr){
+    var b = $("banner");
+    if (!msg){ b.className = "banner"; b.textContent = ""; return; }
+    b.className = "banner show" + (isErr ? " err" : "");
+    b.textContent = msg;
+  }
+  function pill(ok, label){
+    if (ok === null || ok === undefined) return '<span class="pill na"><span class="dot"></span>Belum tahu</span>';
+    return ok
+      ? '<span class="pill ok"><span class="dot"></span>' + (label || "Sehat") + "</span>"
+      : '<span class="pill bad"><span class="dot"></span>' + (label || "Bermasalah") + "</span>";
+  }
+
+  function render(d){
+    lastData = d;
+    // Badge keseluruhan
+    var badge = $("overallBadge"), txt = $("overallText");
+    if (d.overallOk){
+      badge.className = "badge ok"; txt.textContent = "Semua Sehat";
+    } else {
+      badge.className = "badge warn"; txt.textContent = "Ada yang perlu dicek";
+    }
+
+    // --- Cloudflare ---
+    var cf = d.cloudflare || {};
+    if (!cf.configured){
+      $("reqValue").innerHTML = "—";
+      $("reqSub").textContent = "Secret CF_API_TOKEN belum ditempel di worker.";
+      setBar($("reqBar"), 0);
+      $("errValue").innerHTML = "—";
+      $("errSub").textContent = "Data request Worker belum bisa dibaca.";
+      setBar($("errBar"), 0);
+      $("cfDate").textContent = "";
+      $("cfNote").textContent = "Tempel token \"Muse Deploy Raja Stok\" sebagai secret CF_API_TOKEN di Cloudflare (Workers → raja-stok-monitor → Settings → Variables) supaya angka request tampil.";
+    } else {
+      var total = cf.totalRequests || 0;
+      var errs = cf.totalErrors || 0;
+      $("reqValue").innerHTML = fmtNum(total) + ' <small>/ 100.000</small>';
+      $("reqSub").textContent = pct(total, 100000).toFixed(1).replace(".", ",") + "% dari jatah gratis harian.";
+      setBar($("reqBar"), pct(total, 100000));
+      $("errValue").innerHTML = fmtNum(errs);
+      $("errSub").textContent = errs === 0 ? "Tidak ada error hari ini." : errs + " error hari ini — periksa Worker yang bersangkutan.";
+      setBar($("errBar"), errs === 0 ? 0 : Math.min(100, errs), errs === 0 ? "" : "bad");
+      $("cfDate").textContent = cf.date ? "· " + cf.date : "";
+      $("cfNote").textContent = "";
+    }
+    var wb = $("workersBody");
+    wb.innerHTML = "";
+    (cf.workers || []).forEach(function(w){
+      var tr = document.createElement("tr");
+      var req = (w.requests === null || w.requests === undefined) ? "—" : fmtNum(w.requests);
+      var err = (w.errors === null || w.errors === undefined) ? "—" : fmtNum(w.errors);
+      var status = (w.requests === null) ? pill(null) : pill(w.errors === 0, w.errors === 0 ? "Sehat" : "Error");
+      tr.innerHTML =
+        '<td data-label="Worker" class="mono"></td>' +
+        '<td data-label="Request" class="num">' + req + "</td>" +
+        '<td data-label="Error" class="num">' + err + "</td>" +
+        '<td data-label="Status">' + status + "</td>";
+      tr.firstChild.textContent = w.name;
+      wb.appendChild(tr);
+    });
+
+    // --- Supabase ---
+    var sb = d.supabase || {};
+    $("sbProject").textContent = sb.project || "—";
+    $("sbProducts").textContent = fmtNum(sb.products);
+    $("sbVariants").textContent = fmtNum(sb.variants);
+    $("sbAuth").textContent = fmtNum(sb.authUsers);
+    $("sbConn").textContent = fmtNum(sb.connections);
+    $("sbObjects").textContent = fmtNum(sb.storageProdukObjects);
+    if (sb.dbSizeBytes === null || sb.dbSizeBytes === undefined){
+      $("dbValue").innerHTML = "—";
+      $("dbSub").textContent = "Secret service_role belum ditempel — ukuran DB belum bisa dibaca.";
+      setBar($("dbBar"), 0);
+    } else {
+      $("dbValue").innerHTML = fmtBytes(sb.dbSizeBytes) + ' <small>/ 500 MB</small>';
+      $("dbSub").textContent = pct(sb.dbSizeBytes, 500*1024*1024).toFixed(1).replace(".", ",") + "% dari jatah gratis.";
+      setBar($("dbBar"), pct(sb.dbSizeBytes, 500*1024*1024));
+    }
+    if (sb.storageProdukBytes === null || sb.storageProdukBytes === undefined){
+      $("stValue").innerHTML = "—";
+      $("stSub").textContent = "Secret service_role belum ditempel — ukuran Storage belum bisa dibaca.";
+      setBar($("stBar"), 0);
+    } else {
+      $("stValue").innerHTML = fmtBytes(sb.storageProdukBytes) + ' <small>/ 1 GB</small>';
+      $("stSub").textContent = pct(sb.storageProdukBytes, 1024*1024*1024).toFixed(1).replace(".", ",") + "% dari jatah gratis.";
+      setBar($("stBar"), pct(sb.storageProdukBytes, 1024*1024*1024));
+    }
+    $("sbNote").textContent = sb.note || (sb.metricsNote ? sb.metricsNote : "");
+
+    // --- Health ---
+    var hl = $("healthList");
+    hl.innerHTML = "";
+    Object.keys(d.health || {}).forEach(function(k){
+      var h = d.health[k];
+      var row = document.createElement("div");
+      row.className = "health-row";
+      row.innerHTML =
+        '<span class="pill ' + (h.ok ? "ok" : "bad") + '"><span class="dot"></span>' + (h.ok ? "Aktif" : "Mati") + "</span>" +
+        '<span class="nm"></span>' +
+        '<span class="ms"></span>';
+      row.querySelector(".nm").textContent = h.label;
+      var small = document.createElement("small");
+      small.textContent = (h.status ? "HTTP " + h.status : "tidak merespons") + (h.note ? " — " + h.note : "");
+      row.querySelector(".nm").appendChild(small);
+      row.querySelector(".ms").textContent = (h.ms === null || h.ms === undefined) ? "—" : h.ms + " mdtk";
+      hl.appendChild(row);
+    });
+
+    $("updatedAt").textContent = d.generatedAtWib || "—";
+    $("cachedTag").textContent = d.cached ? " (dari cache 60 detik)" : "";
+    showBanner(null);
+  }
+
+  function load(manual){
+    var btn = $("refreshBtn");
+    btn.disabled = true;
+    fetch(API + (manual ? "?t=" + Date.now() : ""), { cache: "no-store" })
+      .then(function(r){
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function(d){
+        render(d);
+        remaining = REFRESH_SEC;
+      })
+      .catch(function(e){
+        showBanner("Gagal memuat data monitor (" + (e && e.message ? e.message : "tidak diketahui") + "). Periksa koneksi, lalu tekan Segarkan.", true);
+        if (!lastData){
+          $("overallText").textContent = "Gagal memuat";
+          $("overallBadge").className = "badge bad";
+        }
+      })
+      .finally(function(){ btn.disabled = false; });
+  }
+
+  function tick(){
+    remaining -= 1;
+    if (remaining <= 0){ load(false); return; }
+    $("countdown").textContent = remaining + " dtk";
+  }
+
+  $("refreshBtn").addEventListener("click", function(){ load(true); });
+  load(false);
+  timer = setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
