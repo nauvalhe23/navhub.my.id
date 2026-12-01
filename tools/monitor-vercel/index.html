@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Monitor Vercel — NavHub</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0e100d; --panel:#191c17; --panel-2:#1f231c; --line:#2a2f26;
+    --ink:#e9ebe4; --ink-2:#a8b09d; --ink-3:#6f7867;
+    --lime:#b7d929; --lime-soft:#26301a; --green:#4ade80;
+    --red:#f0776e; --red-soft:#3d2220; --amber:#e0a93e; --amber-soft:#3a2f16;
+    --blue:#6ea8e8; --radius:14px;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  a{color:var(--lime); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1120px; margin:0 auto; padding:20px 16px 48px}
+  /* ---------- header ---------- */
+  header.top{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px}
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .brand .logo{
+    width:42px; height:42px; border-radius:12px; flex:0 0 auto;
+    background:var(--lime); color:#131603; display:flex; align-items:center; justify-content:center;
+    font-family:"Sora",sans-serif; font-weight:800; font-size:19px;
+  }
+  .brand h1{font-family:"Sora",sans-serif; font-size:20px; line-height:1.15; margin:0}
+  .brand p{margin:2px 0 0; color:var(--ink-2); font-size:13px}
+  .brand p a{color:var(--ink-2)}
+  .actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .badge{
+    display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:999px;
+    font-size:13px; font-weight:700; border:1px solid var(--line); background:var(--panel);
+  }
+  .badge .dot{width:9px; height:9px; border-radius:50%; background:var(--ink-3)}
+  .badge.ok{color:var(--green); border-color:#1f4d33; background:#122019}
+  .badge.ok .dot{background:var(--green)}
+  .badge.warn{color:var(--amber); border-color:#57451a; background:#241d0e}
+  .badge.warn .dot{background:var(--amber)}
+  .badge.bad{color:var(--red); border-color:#5b2a26; background:#2a1715}
+  .badge.bad .dot{background:var(--red)}
+  .btn{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    font:700 13px "Manrope",sans-serif; padding:9px 14px; border-radius:10px; cursor:pointer;
+  }
+  .btn:hover{border-color:var(--lime)}
+  .btn.primary{background:var(--lime); color:#131603; border-color:var(--lime)}
+  .btn:disabled{opacity:.55; cursor:default}
+  .countdown{font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--ink-3)}
+  /* ---------- banner ---------- */
+  .banner{
+    display:none; margin:0 0 16px; padding:12px 14px; border-radius:12px; font-size:14px; line-height:1.5;
+    border:1px solid #57451a; background:var(--amber-soft); color:#f3d9a0;
+  }
+  .banner.show{display:block}
+  .banner.err{border-color:#5b2a26; background:var(--red-soft); color:#f6b3ae}
+  /* ---------- pemilih proyek ---------- */
+  .switcher{display:flex; gap:8px; margin:0 0 14px}
+  .switcher .sw{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--ink-2);
+    font:700 14px "Manrope",sans-serif; padding:10px 18px; border-radius:999px; cursor:pointer;
+  }
+  .switcher .sw:hover{border-color:var(--lime); color:var(--ink)}
+  .switcher .sw.active{background:var(--lime); border-color:var(--lime); color:#131603}
+  /* ---------- kartu ringkasan ---------- */
+  .summary{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow);
+  }
+  .card h2{font-family:"Sora",sans-serif; font-size:15px; margin:0 0 12px}
+  .sum .label{font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-2)}
+  .sum .value{font-family:"Sora",sans-serif; font-size:26px; font-weight:800; margin:6px 0 2px; line-height:1.1}
+  .sum .value small{font-size:14px; color:var(--ink-2); font-weight:600}
+  .sum .sub{font-size:12.5px; color:var(--ink-2); line-height:1.45; min-height:18px}
+  .bar{height:8px; border-radius:99px; background:#262b22; overflow:hidden; margin-top:12px}
+  .bar > i{display:block; height:100%; border-radius:99px; background:var(--lime); width:0; transition:width .5s ease}
+  .bar > i.warn{background:var(--amber)}
+  .bar > i.bad{background:var(--red)}
+  /* ---------- tabel worker ---------- */
+  table.workers{width:100%; border-collapse:collapse; font-size:14px}
+  table.workers th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--ink-3); padding:8px 10px; border-bottom:1px solid var(--line); font-weight:700;
+  }
+  table.workers td{padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:middle}
+  table.workers tr:last-child td{border-bottom:0}
+  td.num, th.num{text-align:right; font-family:"JetBrains Mono",monospace}
+  .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px}
+  .pill .dot{width:7px; height:7px; border-radius:50%}
+  .pill.ok{color:var(--green); background:#122019}
+  .pill.ok .dot{background:var(--green)}
+  .pill.na{color:var(--ink-2); background:#22261f}
+  .pill.na .dot{background:var(--ink-3)}
+  .pill.bad{color:var(--red); background:var(--red-soft)}
+  .pill.bad .dot{background:var(--red)}
+  .mono{font-family:"JetBrains Mono",monospace; font-size:13px}
+  /* ---------- duo ---------- */
+  .duo{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+  .kv{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--ink-2)}
+  .kv .v{font-weight:700; text-align:right}
+  .kv .v.mono{font-family:"JetBrains Mono",monospace; font-size:13px}
+  .note{font-size:12.5px; color:var(--ink-3); line-height:1.55; margin:12px 0 0}
+  .note b{color:var(--ink-2)}
+  .health-row{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .health-row:last-child{border-bottom:0}
+  .health-row .nm{flex:1; min-width:0}
+  .health-row .nm small{display:block; color:var(--ink-3); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .health-row .ms{font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--ink-2)}
+  footer{margin-top:18px; color:var(--ink-3); font-size:12.5px; line-height:1.6}
+  footer .mono{font-size:12px}
+  .skeleton{color:var(--ink-3)}
+  /* ---------- responsif ---------- */
+  @media (max-width:900px){
+    .summary{grid-template-columns:repeat(2,1fr)}
+    .duo{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 40px}
+    .brand h1{font-size:18px}
+    .summary{grid-template-columns:1fr}
+    .sum .value{font-size:24px}
+    table.workers thead{display:none}
+    table.workers, table.workers tbody, table.workers tr, table.workers td{display:block; width:100%}
+    table.workers tr{border:1px solid var(--line); border-radius:12px; padding:6px 12px; margin-bottom:10px}
+    table.workers td{border-bottom:0; padding:7px 0; display:flex; justify-content:space-between; align-items:center; gap:10px}
+    table.workers td::before{content:attr(data-label); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-3); font-weight:700}
+    table.workers td.num{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <h1>Monitor Vercel</h1>
+        <p>Vercel &middot; navhub.my.id &middot; <a href="https://navhub.my.id/">&#8592; Kembali ke NavHub</a></p>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="badge" id="overallBadge"><span class="dot"></span><span id="overallText">Memuat&hellip;</span></span>
+      <button class="btn primary" id="refreshBtn" type="button">&#8635; Segarkan</button>
+      <span class="countdown" id="countdown">60 dtk</span>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <section class="summary" aria-label="Ringkasan">
+    <div class="card sum">
+      <div class="label">Deploy bulan ini</div>
+      <div class="value" id="sumDeploys">&mdash;</div>
+      <div class="sub" id="sumDeploysSub">Memuat&hellip;</div>
+      <div class="bar"><i id="barDeploys"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Bandwidth bulan ini</div>
+      <div class="value" id="sumBw">&mdash;</div>
+      <div class="sub" id="sumBwSub">Memuat&hellip;</div>
+      <div class="bar"><i id="barBw"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Menit build bulan ini</div>
+      <div class="value" id="sumBuild">&mdash;</div>
+      <div class="sub" id="sumBuildSub">Memuat&hellip;</div>
+      <div class="bar"><i id="barBuild"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Request bulan ini</div>
+      <div class="value" id="sumReq">&mdash;</div>
+      <div class="sub" id="sumReqSub">Memuat&hellip;</div>
+      <div class="bar"><i id="barReq"></i></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Vercel">
+    <h2>Vercel &mdash; navhub.my.id</h2>
+    <div class="kv"><span class="k">Paket</span><span class="v" id="vcPlan">&mdash;</span></div>
+    <div class="kv"><span class="k">Deploy bulan ini</span><span class="v" id="vcDeploys">&mdash;</span></div>
+    <div class="kv"><span class="k">Deploy hari ini</span><span class="v" id="vcDeploysToday">&mdash;</span></div>
+    <div class="kv"><span class="k">Menit build bulan ini</span><span class="v" id="vcBuild">&mdash;</span></div>
+    <div class="kv"><span class="k">Bandwidth bulan ini</span><span class="v" id="vcBw">&mdash;</span></div>
+    <div class="kv"><span class="k">Request bulan ini</span><span class="v" id="vcReq">&mdash;</span></div>
+    <div class="kv"><span class="k">Deploy terakhir</span><span class="v" id="vcLatest">&mdash;</span></div>
+    <p class="note" id="vcNote"></p>
+  </section>
+
+  <footer>
+    Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; Diperbarui <span id="updatedAt">&mdash;</span>
+    <span id="cachedTag"></span><br />
+    Jatah Hobby: bandwidth 100 GB/bulan &middot; build 6.000 mnt/bulan &middot; deploy 100/hari.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var API = "https://raja-stok-monitor.nauvalhe23.workers.dev/api/status";
+  var REFRESH_SEC = 60;
+  var remaining = REFRESH_SEC;
+  var timer = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function fmtNum(n){
+    if (n === null || n === undefined) return "\u2014";
+    return Number(n).toLocaleString("id-ID");
+  }
+  function fmtBytes(b){
+    if (b === null || b === undefined) return "\u2014";
+    if (b < 1024) return b + " B";
+    if (b < 1024*1024) return (b/1024).toFixed(1).replace(".", ",") + " KB";
+    if (b < 1024*1024*1024) return (b/1024/1024).toFixed(1).replace(".", ",") + " MB";
+    return (b/1024/1024/1024).toFixed(2).replace(".", ",") + " GB";
+  }
+  function pct(part, whole){
+    if (!whole) return 0;
+    return Math.min(100, Math.max(0, (part/whole)*100));
+  }
+  function setBar(el, p, cls){
+    el.style.width = p + "%";
+    el.className = cls || "";
+  }
+  function showBanner(msg, isErr){
+    var b = $("banner");
+    if (!msg){ b.className = "banner"; b.textContent = ""; return; }
+    b.className = "banner show" + (isErr ? " err" : "");
+    b.textContent = msg;
+  }
+  function fmtWib(ms){
+    var w = new Date(ms + 7*60*60*1000);
+    var dd = String(w.getUTCDate()).padStart(2, "0");
+    var mm = String(w.getUTCMonth()+1).padStart(2, "0");
+    var hh = String(w.getUTCHours()).padStart(2, "0");
+    var mi = String(w.getUTCMinutes()).padStart(2, "0");
+    return dd + "/" + mm + " " + hh + ":" + mi + " WIB";
+  }
+
+  function render(d){
+    var v = d.vercel || {};
+    $("updatedAt").textContent = d.generatedAtWib || "\u2014";
+    $("cachedTag").textContent = d.cached ? " (dari cache 60 detik)" : "";
+    var badge = $("overallBadge"), txt = $("overallText");
+    if (!v.configured){
+      badge.className = "badge warn"; txt.textContent = "Belum terhubung";
+      showBanner("Secret VERCEL_API_TOKEN belum ditempel di worker \u2014 data Vercel belum bisa dibaca.", true);
+      return;
+    }
+    if (v.error){
+      badge.className = "badge bad"; txt.textContent = "Ada yang perlu dicek";
+      showBanner("Vercel: " + v.error, true);
+    } else if (v.buildsFailed){
+      badge.className = "badge warn"; txt.textContent = "Ada yang perlu dicek";
+      showBanner(null);
+    } else {
+      badge.className = "badge ok"; txt.textContent = "Semua Sehat";
+      showBanner(null);
+    }
+    // --- ringkasan ---
+    $("sumDeploys").textContent = fmtNum(v.deploymentsThisMonth);
+    $("sumDeploysSub").textContent = (v.deploymentsToday === null || v.deploymentsToday === undefined) ? "\u2014" : fmtNum(v.deploymentsToday) + " hari ini";
+    setBar($("barDeploys"), pct(v.deploymentsToday || 0, (v.limits && v.limits.deploysPerDay) || 100), "");
+    var bw = v.bandwidthBytes;
+    $("sumBw").innerHTML = (bw === null || bw === undefined) ? "\u2014" : fmtBytes(bw).replace(" ", " <small>") + "</small>";
+    $("sumBwSub").textContent = "dari 100 GB/bulan";
+    setBar($("barBw"), pct(bw || 0, (v.limits && v.limits.bandwidthBytes) || 107374182400), "");
+    $("sumBuild").textContent = fmtNum(v.buildMinutes);
+    $("sumBuildSub").textContent = "mnt \u00b7 dari 6.000 mnt/bulan";
+    setBar($("barBuild"), pct(v.buildMinutes || 0, (v.limits && v.limits.buildMinutes) || 6000), "");
+    $("sumReq").textContent = fmtNum(v.requests);
+    $("sumReqSub").textContent = "sejak tanggal 1 (WIB)";
+    setBar($("barReq"), 0, "");
+    // --- detail ---
+    $("vcPlan").textContent = v.plan === "hobby" ? "Hobby (gratis)" : (v.plan || "\u2014");
+    $("vcDeploys").textContent = (v.deploymentsThisMonth === null || v.deploymentsThisMonth === undefined) ? "\u2014" : fmtNum(v.deploymentsThisMonth) + (v.deploymentsTruncated ? "+" : "");
+    $("vcDeploysToday").textContent = (v.deploymentsToday === null || v.deploymentsToday === undefined) ? "\u2014" : fmtNum(v.deploymentsToday) + " / " + fmtNum((v.limits && v.limits.deploysPerDay) || 100);
+    $("vcBuild").textContent = (v.buildMinutes === null || v.buildMinutes === undefined) ? "\u2014" : fmtNum(v.buildMinutes) + " mnt / " + fmtNum((v.limits && v.limits.buildMinutes) || 6000) + " mnt";
+    $("vcBw").textContent = (v.bandwidthBytes === null || v.bandwidthBytes === undefined) ? "\u2014" : fmtBytes(v.bandwidthBytes) + " / 100 GB";
+    $("vcReq").textContent = (v.requests === null || v.requests === undefined) ? "\u2014" : fmtNum(v.requests);
+    if (v.latest){
+      $("vcLatest").textContent = (v.latest.state || "\u2014") + " \u00b7 " + fmtWib(v.latest.createdAt) + (v.latest.sha ? " \u00b7 " + v.latest.sha : "");
+    } else {
+      $("vcLatest").textContent = "\u2014";
+    }
+    var notes = [];
+    if (v.usageRequestsError) notes.push("Bandwidth/request tidak kebaca: " + v.usageRequestsError);
+    if (v.usageBuildsError) notes.push("Menit build tidak kebaca: " + v.usageBuildsError);
+    if (v.buildsFailed) notes.push("Build gagal bulan ini: " + v.buildsFailed + ".");
+    notes.push("Data bulan ini (sejak tanggal 1, WIB).");
+    $("vcNote").textContent = notes.join(" ");
+  }
+
+  function tick(){
+    remaining -= 1;
+    if (remaining <= 0){ load(); return; }
+    $("countdown").textContent = remaining + " dtk";
+  }
+  function load(){
+    remaining = REFRESH_SEC;
+    $("countdown").textContent = remaining + " dtk";
+    fetch(API, { cache: "no-store" }).then(function(r){ return r.json(); }).then(render).catch(function(e){
+      showBanner("Gagal memuat data: " + (e && e.message || e), true);
+    });
+  }
+  $("refreshBtn").addEventListener("click", load);
+  load();
+  timer = setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
