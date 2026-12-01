@@ -194,11 +194,24 @@
     <div class="kv"><span class="k">Paket</span><span class="v" id="vcPlan">&mdash;</span></div>
     <div class="kv"><span class="k">Deploy bulan ini</span><span class="v" id="vcDeploys">&mdash;</span></div>
     <div class="kv"><span class="k">Deploy hari ini</span><span class="v" id="vcDeploysToday">&mdash;</span></div>
+    <div class="kv"><span class="k">Batas deploy</span><span class="v" id="vcLimit">&mdash;</span></div>
     <div class="kv"><span class="k">Menit build bulan ini</span><span class="v" id="vcBuild">&mdash;</span></div>
     <div class="kv"><span class="k">Bandwidth bulan ini</span><span class="v" id="vcBw">&mdash;</span></div>
     <div class="kv"><span class="k">Request bulan ini</span><span class="v" id="vcReq">&mdash;</span></div>
     <div class="kv"><span class="k">Deploy terakhir</span><span class="v" id="vcLatest">&mdash;</span></div>
     <p class="note" id="vcNote"></p>
+  </section>
+
+  <section class="card" aria-label="Deploy bulan ini" style="margin-top:14px">
+    <h2>Deploy bulan ini</h2>
+    <div id="deployList"><p class="skeleton">Memuat daftar deploy…</p></div>
+    <p class="note">Paling baru di atas. Pesan commit berasal dari GitHub.</p>
+  </section>
+
+  <section class="card" aria-label="Bandwidth per hari" style="margin-top:14px">
+    <h2>Bandwidth per hari</h2>
+    <div id="dailyList"><p class="skeleton">Memuat rincian bandwidth…</p></div>
+    <p class="note" id="dailyNote"></p>
   </section>
 
   <footer>
@@ -252,6 +265,12 @@
     return dd + "/" + mm + " " + hh + ":" + mi + " WIB";
   }
 
+  function fmtDay(iso){
+    var p = iso.split("-");
+    var months = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    return Number(p[2]) + " " + months[Number(p[1])-1];
+  }
+
   function render(d){
     var v = d.vercel || {};
     $("updatedAt").textContent = d.generatedAtWib || "\u2014";
@@ -290,6 +309,7 @@
     $("vcPlan").textContent = v.plan === "hobby" ? "Hobby (gratis)" : (v.plan || "\u2014");
     $("vcDeploys").textContent = (v.deploymentsThisMonth === null || v.deploymentsThisMonth === undefined) ? "\u2014" : fmtNum(v.deploymentsThisMonth) + (v.deploymentsTruncated ? "+" : "");
     $("vcDeploysToday").textContent = (v.deploymentsToday === null || v.deploymentsToday === undefined) ? "\u2014" : fmtNum(v.deploymentsToday) + " / " + fmtNum((v.limits && v.limits.deploysPerDay) || 100);
+    $("vcLimit").textContent = "100/hari · tidak ada batas bulanan";
     $("vcBuild").textContent = (v.buildMinutes === null || v.buildMinutes === undefined) ? "\u2014" : fmtNum(v.buildMinutes) + " mnt / " + fmtNum((v.limits && v.limits.buildMinutes) || 6000) + " mnt";
     $("vcBw").textContent = (v.bandwidthBytes === null || v.bandwidthBytes === undefined) ? "\u2014" : fmtBytes(v.bandwidthBytes) + " / 100 GB";
     $("vcReq").textContent = (v.requests === null || v.requests === undefined) ? "\u2014" : fmtNum(v.requests);
@@ -304,6 +324,45 @@
     if (v.buildsFailed) notes.push("Build gagal bulan ini: " + v.buildsFailed + ".");
     notes.push("Data bulan ini (sejak tanggal 1, WIB).");
     $("vcNote").textContent = notes.join(" ");
+    // --- daftar deploy bulan ini ---
+    var rl = $("deployList");
+    rl.innerHTML = "";
+    if (!v.recent || !v.recent.length){
+      rl.innerHTML = '<p class="skeleton">Belum ada deploy bulan ini.</p>';
+    } else {
+      v.recent.forEach(function(x){
+        var row = document.createElement("div");
+        row.className = "health-row";
+        var nm = document.createElement("div"); nm.className = "nm";
+        nm.textContent = x.message || ("Deploy " + (x.sha || ""));
+        var sm = document.createElement("small");
+        sm.textContent = (x.state || "—") + " · " + fmtWib(x.createdAt) + (x.sha ? " · " + x.sha : "");
+        nm.appendChild(sm);
+        row.appendChild(nm);
+        var ms = document.createElement("span"); ms.className = "ms";
+        ms.textContent = x.target || "";
+        row.appendChild(ms);
+        rl.appendChild(row);
+      });
+    }
+    // --- bandwidth per hari ---
+    var dl = $("dailyList");
+    dl.innerHTML = "";
+    if (!v.daily || !v.daily.length){
+      dl.innerHTML = '<p class="skeleton">Belum ada data bandwidth bulan ini.</p>';
+    } else {
+      v.daily.forEach(function(x){
+        var row = document.createElement("div");
+        row.className = "kv";
+        var ks = document.createElement("span"); ks.className = "k";
+        ks.textContent = fmtDay(x.date);
+        var vs = document.createElement("span"); vs.className = "v";
+        vs.textContent = fmtBytes(x.bandwidthOut) + " · " + fmtNum(x.requests) + " request";
+        row.appendChild(ks); row.appendChild(vs);
+        dl.appendChild(row);
+      });
+    }
+    $("dailyNote").textContent = "Yang dihitung jatah 100 GB hanya bandwidth keluar (masuk tidak dihitung). Cache bulan ini: " + fmtNum(v.hits) + " hit · " + fmtNum(v.misses) + " miss.";
   }
 
   function tick(){
