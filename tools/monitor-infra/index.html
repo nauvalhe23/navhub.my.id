@@ -116,6 +116,11 @@
   .kv .v.mono{font-family:"JetBrains Mono",monospace; font-size:13px}
   .note{font-size:12.5px; color:var(--ink-3); line-height:1.55; margin:12px 0 0}
   .note b{color:var(--ink-2)}
+  .tag-manual{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--amber); background:var(--amber-soft); border:1px solid #57451a; padding:3px 8px; border-radius:999px; vertical-align:2px}
+  .bw-input{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .bw-input input{flex:1 1 150px; min-width:0; background:var(--panel-2); border:1px solid var(--line); color:var(--ink); font:600 14px "Manrope",sans-serif; padding:9px 12px; border-radius:10px}
+  .bw-input input:focus{outline:2px solid var(--lime); outline-offset:1px}
+  .bw-meta{font-size:12.5px; color:var(--ink-3); line-height:1.55; margin:10px 0 0}
   .health-row{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px}
   .health-row:last-child{border-bottom:0}
   .health-row .nm{flex:1; min-width:0}
@@ -213,9 +218,25 @@
     <section class="card" aria-label="Integrasi dan Live">
       <h2>Integrasi &amp; Live</h2>
       <div id="healthList"><p class="skeleton">Memuat status layanan…</p></div>
-      <p class="note"><b>Bandwidth Supabase</b> tidak bisa dibaca otomatis — cek manual di dashboard Supabase.</p>
+      <p class="note"><b>Bandwidth Supabase</b> tidak bisa dibaca otomatis — lihat kartu Bandwidth di bawah, diisi manual dari dashboard.</p>
     </section>
   </div>
+
+  <section class="card" style="margin-top:14px" aria-label="Bandwidth Supabase">
+    <h2>Bandwidth Supabase <span class="tag-manual">Diisi manual</span></h2>
+    <div class="sum">
+      <div class="label" id="bwLabel">Pemakaian bulan ini — Web Raja Stok</div>
+      <div class="value" id="bwValue">—</div>
+      <div class="sub" id="bwSub">Belum ada angka manual.</div>
+      <div class="bar"><i id="bwBar"></i></div>
+    </div>
+    <div class="bw-input">
+      <input id="bwInput" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Pemakaian bulan ini (MB)" aria-label="Pemakaian bandwidth bulan ini dalam MB" />
+      <button class="btn primary" id="bwSave" type="button">Simpan</button>
+      <a class="btn" id="bwLink" href="https://supabase.com/dashboard/project/pripdwkokjyaodzelyyw/settings/usage" target="_blank" rel="noopener">Buka dashboard Supabase → Usage</a>
+    </div>
+    <p class="bw-meta" id="bwMeta">Angka ini diisi manual dari dashboard Supabase (Settings → Usage) dan hanya tersimpan di browser ini — bukan data otomatis. Jatah gratis: 2 GB/bulan per proyek.</p>
+  </section>
 
   <footer>
     Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; Diperbarui <span id="updatedAt">—</span>
@@ -434,6 +455,47 @@
       row.querySelector(".ms").textContent = (h.ms === null || h.ms === undefined) ? "—" : h.ms + " mdtk";
       hl.appendChild(row);
     });
+    bwRender();
+  }
+
+  // --- Bandwidth manual (tidak ada API otomatis) ---
+  var BW_LIMIT_MB = 2048;
+  var BW_KEYS = { toko: "monitorBwManualToko", inventory: "monitorBwManualInventory" };
+  var BW_URLS = {
+    toko: "https://supabase.com/dashboard/project/pripdwkokjyaodzelyyw/settings/usage",
+    inventory: "https://supabase.com/dashboard/project/cjhqujjjbzwenmybgfmz/settings/usage"
+  };
+  function bwRead(){
+    try {
+      var raw = localStorage.getItem(BW_KEYS[currentProject]);
+      if (!raw) return null;
+      var v = JSON.parse(raw);
+      if (!v || typeof v.mb !== "number" || !(v.mb >= 0)) return null;
+      return v;
+    } catch (e) { return null; }
+  }
+  function bwFmtMB(mb){
+    if (mb === null || mb === undefined) return "—";
+    if (mb >= 1024) return (mb/1024).toFixed(2).replace(".", ",") + " GB";
+    return (Math.round(mb*10)/10).toString().replace(".", ",") + " MB";
+  }
+  function bwRender(){
+    var v = bwRead();
+    var p = PROJECTS[currentProject];
+    $("bwLabel").textContent = "Pemakaian bulan ini — " + p.label;
+    $("bwLink").href = BW_URLS[currentProject];
+    if (!v){
+      $("bwValue").innerHTML = "—";
+      $("bwSub").textContent = "Belum ada angka manual — isi dari dashboard Supabase.";
+      setBar($("bwBar"), 0);
+      $("bwMeta").textContent = "Angka ini diisi manual dari dashboard Supabase (Settings → Usage) dan hanya tersimpan di browser ini — bukan data otomatis. Jatah gratis: 2 GB/bulan per proyek.";
+      return;
+    }
+    var pc = pct(v.mb, BW_LIMIT_MB);
+    $("bwValue").innerHTML = bwFmtMB(v.mb) + ' <small>/ 2 GB</small>';
+    $("bwSub").textContent = pc.toFixed(1).replace(".", ",") + "% dari jatah gratis bulan ini.";
+    setBar($("bwBar"), pc, pc >= 100 ? "bad" : (pc >= 80 ? "warn" : ""));
+    $("bwMeta").textContent = "Diisi manual dari dashboard Supabase — bukan data otomatis. Terakhir diisi: " + (v.at || "—") + ". Jatah gratis: 2 GB/bulan per proyek.";
   }
 
   function load(manual){
@@ -473,6 +535,15 @@
     });
   }
   $("refreshBtn").addEventListener("click", function(){ load(true); });
+  $("bwSave").addEventListener("click", function(){
+    var mb = parseFloat(String($("bwInput").value).replace(",", "."));
+    if (!(mb >= 0)){ $("bwSub").textContent = "Masukkan angka MB yang valid (contoh: 843 atau 1250,5)."; return; }
+    var now = new Date(new Date().getTime() + 7*60*60*1000);
+    var at = now.getUTCFullYear() + "-" + String(now.getUTCMonth()+1).padStart(2,"0") + "-" + String(now.getUTCDate()).padStart(2,"0") + " " + String(now.getUTCHours()).padStart(2,"0") + ":" + String(now.getUTCMinutes()).padStart(2,"0") + " WIB";
+    try { localStorage.setItem(BW_KEYS[currentProject], JSON.stringify({ mb: mb, at: at })); } catch (e) {}
+    $("bwInput").value = "";
+    bwRender();
+  });
   load(false);
   timer = setInterval(tick, 1000);
 })();
