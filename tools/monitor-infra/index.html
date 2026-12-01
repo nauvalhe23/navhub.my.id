@@ -150,7 +150,7 @@
       <div class="logo">M</div>
       <div>
         <h1>Monitor Supabase</h1>
-        <p>Cloudflare + Supabase + Vercel · Toko &amp; Inventory &middot; <a href="https://navhub.my.id/">← Kembali ke NavHub</a></p>
+        <p>Cloudflare + Supabase · Toko &amp; Inventory &middot; <a href="https://navhub.my.id/">← Kembali ke NavHub</a></p>
       </div>
     </div>
     <div class="actions">
@@ -216,18 +216,6 @@
       <p class="note"><b>Bandwidth Supabase</b> tidak bisa dibaca otomatis — cek manual di dashboard Supabase.</p>
     </section>
   </div>
-
-  <section class="card" aria-label="Vercel">
-    <h2>Vercel — navhub.my.id</h2>
-    <div class="kv"><span class="k">Paket</span><span class="v" id="vcPlan">—</span></div>
-    <div class="kv"><span class="k">Deploy bulan ini</span><span class="v" id="vcDeploys">—</span></div>
-    <div class="kv"><span class="k">Deploy hari ini</span><span class="v" id="vcDeploysToday">—</span></div>
-    <div class="kv"><span class="k">Menit build bulan ini</span><span class="v" id="vcBuild">—</span></div>
-    <div class="kv"><span class="k">Bandwidth bulan ini</span><span class="v" id="vcBw">—</span></div>
-    <div class="kv"><span class="k">Request bulan ini</span><span class="v" id="vcReq">—</span></div>
-    <div class="kv"><span class="k">Deploy terakhir</span><span class="v" id="vcLatest">—</span></div>
-    <p class="note" id="vcNote"></p>
-  </section>
 
   <footer>
     Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; Diperbarui <span id="updatedAt">—</span>
@@ -308,47 +296,9 @@
   function render(d){
     lastData = d;
     renderProject();
-    renderVercel(d);
     $("updatedAt").textContent = d.generatedAtWib || "—";
     $("cachedTag").textContent = d.cached ? " (dari cache 60 detik)" : "";
     showBanner(null);
-  }
-
-  function fmtWib(ms){
-    var w = new Date(ms + 7*60*60*1000);
-    var dd = String(w.getUTCDate()).padStart(2, "0");
-    var mm = String(w.getUTCMonth()+1).padStart(2, "0");
-    var hh = String(w.getUTCHours()).padStart(2, "0");
-    var mi = String(w.getUTCMinutes()).padStart(2, "0");
-    return dd + "/" + mm + " " + hh + ":" + mi + " WIB";
-  }
-
-  // Vercel (hosting navhub.my.id) — tidak ikut pemilih proyek Supabase.
-  function renderVercel(d){
-    var v = d.vercel || {};
-    if (!v.configured){
-      $("vcPlan").textContent = "Belum terhubung";
-      $("vcNote").textContent = "Secret VERCEL_API_TOKEN belum ditempel di worker — data Vercel belum bisa dibaca.";
-      return;
-    }
-    $("vcPlan").textContent = v.plan === "hobby" ? "Hobby (gratis)" : (v.plan || "—");
-    $("vcDeploys").textContent = (v.deploymentsThisMonth === null || v.deploymentsThisMonth === undefined) ? "—" : fmtNum(v.deploymentsThisMonth) + (v.deploymentsTruncated ? "+" : "");
-    $("vcDeploysToday").textContent = (v.deploymentsToday === null || v.deploymentsToday === undefined) ? "—" : fmtNum(v.deploymentsToday) + " / " + fmtNum((v.limits && v.limits.deploysPerDay) || 100);
-    $("vcBuild").textContent = (v.buildMinutes === null || v.buildMinutes === undefined) ? "—" : fmtNum(v.buildMinutes) + " mnt / " + fmtNum((v.limits && v.limits.buildMinutes) || 6000) + " mnt";
-    $("vcBw").textContent = (v.bandwidthBytes === null || v.bandwidthBytes === undefined) ? "—" : fmtBytes(v.bandwidthBytes) + " / 100 GB";
-    $("vcReq").textContent = (v.requests === null || v.requests === undefined) ? "—" : fmtNum(v.requests);
-    if (v.latest){
-      $("vcLatest").textContent = (v.latest.state || "—") + " · " + fmtWib(v.latest.createdAt) + (v.latest.sha ? " · " + v.latest.sha : "");
-    } else {
-      $("vcLatest").textContent = "—";
-    }
-    var notes = [];
-    if (v.error) notes.push("Vercel: " + v.error);
-    if (v.usageRequestsError) notes.push("Bandwidth/request tidak kebaca: " + v.usageRequestsError);
-    if (v.usageBuildsError) notes.push("Menit build tidak kebaca: " + v.usageBuildsError);
-    if (v.buildsFailed) notes.push("Build gagal bulan ini: " + v.buildsFailed + ".");
-    notes.push("Data bulan ini (sejak tanggal 1, WIB).");
-    $("vcNote").textContent = notes.join(" ");
   }
 
   function renderProject(){
