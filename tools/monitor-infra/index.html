@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<title>Monitor Infrastruktur — NavHub</title>
+<title>Monitor Supabase — NavHub</title>
 <link rel="icon" href="data:," />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -66,6 +66,14 @@
   }
   .banner.show{display:block}
   .banner.err{border-color:#5b2a26; background:var(--red-soft); color:#f6b3ae}
+  /* ---------- pemilih proyek ---------- */
+  .switcher{display:flex; gap:8px; margin:0 0 14px}
+  .switcher .sw{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--ink-2);
+    font:700 14px "Manrope",sans-serif; padding:10px 18px; border-radius:999px; cursor:pointer;
+  }
+  .switcher .sw:hover{border-color:var(--lime); color:var(--ink)}
+  .switcher .sw.active{background:var(--lime); border-color:var(--lime); color:#131603}
   /* ---------- kartu ringkasan ---------- */
   .summary{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px}
   .card{
@@ -141,7 +149,7 @@
     <div class="brand">
       <div class="logo">M</div>
       <div>
-        <h1>Monitor Infrastruktur</h1>
+        <h1>Monitor Supabase</h1>
         <p>Cloudflare + Supabase · Toko &amp; Inventory &middot; <a href="https://navhub.my.id/">← Kembali ke NavHub</a></p>
       </div>
     </div>
@@ -153,6 +161,11 @@
   </header>
 
   <div class="banner" id="banner"></div>
+
+  <div class="switcher" role="tablist" aria-label="Pilih proyek">
+    <button type="button" class="sw active" data-project="toko" role="tab" aria-selected="true">Web Raja Stok</button>
+    <button type="button" class="sw" data-project="inventory" role="tab" aria-selected="false">Inventory</button>
+  </div>
 
   <section class="summary" aria-label="Ringkasan">
     <div class="card sum">
@@ -192,13 +205,8 @@
 
   <div class="duo">
     <section class="card" aria-label="Supabase">
-      <h2>Supabase — Toko</h2>
-      <div class="kv"><span class="k">Proyek</span><span class="v mono" id="sbProject">—</span></div>
-      <div class="kv"><span class="k">Produk</span><span class="v" id="sbProducts">—</span></div>
-      <div class="kv"><span class="k">Varian</span><span class="v" id="sbVariants">—</span></div>
-      <div class="kv"><span class="k">Pengguna Auth</span><span class="v" id="sbAuth">—</span></div>
-      <div class="kv"><span class="k">Koneksi DB aktif</span><span class="v" id="sbConn">—</span></div>
-      <div class="kv"><span class="k">File di bucket produk</span><span class="v" id="sbObjects">—</span></div>
+      <h2 id="sbTitle">Supabase — Web Raja Stok</h2>
+      <div id="sbRows"></div>
       <p class="note" id="sbNote"></p>
     </section>
 
@@ -208,15 +216,6 @@
       <p class="note"><b>Bandwidth Supabase</b> tidak bisa dibaca otomatis — cek manual di dashboard Supabase.</p>
     </section>
   </div>
-
-  <section class="card" aria-label="Supabase Inventory" style="margin-top:14px">
-    <h2>Supabase — Inventory</h2>
-    <div class="kv"><span class="k">Proyek</span><span class="v mono" id="invProject">—</span></div>
-    <div class="kv"><span class="k">Ukuran Database</span><span class="v" id="invDb">—</span></div>
-    <div class="kv"><span class="k">Baris Stok Akun</span><span class="v" id="invStokAkun">—</span></div>
-    <div class="kv"><span class="k">Baris Supplier</span><span class="v" id="invSupplier">—</span></div>
-    <p class="note" id="invNote"></p>
-  </section>
 
   <footer>
     Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; Diperbarui <span id="updatedAt">—</span>
@@ -233,6 +232,32 @@
   var remaining = REFRESH_SEC;
   var timer = null;
   var lastData = null;
+
+  // Proyek yang bisa dipilih — data Supabase, Worker, dan health ikut pilihan.
+  var PROJECTS = {
+    toko: {
+      label: "Web Raja Stok",
+      workers: ["blogger-muse", "raja-stok", "raja-stok-panel", "raja-stok-panel-api", "raja-stok-sync"],
+      health: ["store", "panel", "panelApi", "sync", "bloggerProxy"]
+    },
+    inventory: {
+      label: "Inventory",
+      workers: ["inventory-api"],
+      health: ["inventoryApi"]
+    }
+  };
+  var currentProject = "toko";
+  try { currentProject = localStorage.getItem("monitorSupabaseProject") || "toko"; } catch (e) {}
+  if (!PROJECTS[currentProject]) currentProject = "toko";
+
+  function kvRow(k, v, mono){
+    var row = document.createElement("div");
+    row.className = "kv";
+    var ks = document.createElement("span"); ks.className = "k"; ks.textContent = k;
+    var vs = document.createElement("span"); vs.className = "v" + (mono ? " mono" : ""); vs.textContent = v;
+    row.appendChild(ks); row.appendChild(vs);
+    return row;
+  }
 
   var $ = function(id){ return document.getElementById(id); };
 
@@ -270,16 +295,48 @@
 
   function render(d){
     lastData = d;
-    // Badge keseluruhan
+    renderProject();
+    $("updatedAt").textContent = d.generatedAtWib || "—";
+    $("cachedTag").textContent = d.cached ? " (dari cache 60 detik)" : "";
+    showBanner(null);
+  }
+
+  function renderProject(){
+    var d = lastData;
+    if (!d) return;
+    var p = PROJECTS[currentProject];
+    var btns = document.querySelectorAll(".switcher .sw");
+    for (var i = 0; i < btns.length; i++){
+      var on = btns[i].getAttribute("data-project") === currentProject;
+      btns[i].classList.toggle("active", on);
+      btns[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+    var cf = d.cloudflare || {};
+    var sb = currentProject === "toko" ? (d.supabase || {}) : (d.inventory || {});
+    var health = d.health || {};
+    // Worker proyek ini saja
+    var ws = [];
+    (cf.workers || []).forEach(function(w){
+      if (p.workers.indexOf(w.name) !== -1) ws.push(w);
+    });
+    var total = 0, errs = 0;
+    ws.forEach(function(w){
+      if (w.requests !== null && w.requests !== undefined){ total += w.requests; errs += w.errors || 0; }
+    });
+    // Badge: health + error proyek ini
+    var hOk = true;
+    p.health.forEach(function(k){
+      var h = health[k];
+      if (!h || !h.ok) hOk = false;
+    });
     var badge = $("overallBadge"), txt = $("overallText");
-    if (d.overallOk){
+    if (hOk && errs === 0){
       badge.className = "badge ok"; txt.textContent = "Semua Sehat";
     } else {
       badge.className = "badge warn"; txt.textContent = "Ada yang perlu dicek";
     }
 
-    // --- Cloudflare ---
-    var cf = d.cloudflare || {};
+    // --- Ringkasan request/error ---
     if (!cf.configured){
       $("reqValue").innerHTML = "—";
       $("reqSub").textContent = "Secret CF_API_TOKEN belum ditempel di worker.";
@@ -290,8 +347,6 @@
       $("cfDate").textContent = "";
       $("cfNote").textContent = "Tempel token \"Muse Deploy Raja Stok\" sebagai secret CF_API_TOKEN di Cloudflare (Workers → raja-stok-monitor → Settings → Variables) supaya angka request tampil.";
     } else {
-      var total = cf.totalRequests || 0;
-      var errs = cf.totalErrors || 0;
       $("reqValue").innerHTML = fmtNum(total) + ' <small>/ 100.000</small>';
       $("reqSub").textContent = pct(total, 100000).toFixed(1).replace(".", ",") + "% dari jatah gratis harian.";
       setBar($("reqBar"), pct(total, 100000));
@@ -301,9 +356,10 @@
       $("cfDate").textContent = cf.date ? "· " + cf.date : "";
       $("cfNote").textContent = "";
     }
+    // --- Tabel Worker (proyek ini) ---
     var wb = $("workersBody");
     wb.innerHTML = "";
-    (cf.workers || []).forEach(function(w){
+    ws.forEach(function(w){
       var tr = document.createElement("tr");
       var req = (w.requests === null || w.requests === undefined) ? "—" : fmtNum(w.requests);
       var err = (w.errors === null || w.errors === undefined) ? "—" : fmtNum(w.errors);
@@ -317,24 +373,22 @@
       wb.appendChild(tr);
     });
 
-    // --- Supabase ---
-    var sb = d.supabase || {};
-    $("sbProject").textContent = sb.project || "—";
-    $("sbProducts").textContent = fmtNum(sb.products);
-    $("sbVariants").textContent = fmtNum(sb.variants);
-    $("sbAuth").textContent = fmtNum(sb.authUsers);
-    $("sbConn").textContent = fmtNum(sb.connections);
-    $("sbObjects").textContent = fmtNum(sb.storageProdukObjects);
+    // --- Ukuran DB (proyek ini) ---
     if (sb.dbSizeBytes === null || sb.dbSizeBytes === undefined){
       $("dbValue").innerHTML = "—";
-      $("dbSub").textContent = "Secret service_role belum ditempel — ukuran DB belum bisa dibaca.";
+      $("dbSub").textContent = "Ukuran DB belum bisa dibaca.";
       setBar($("dbBar"), 0);
     } else {
       $("dbValue").innerHTML = fmtBytes(sb.dbSizeBytes) + ' <small>/ 500 MB</small>';
       $("dbSub").textContent = pct(sb.dbSizeBytes, 500*1024*1024).toFixed(1).replace(".", ",") + "% dari jatah gratis.";
       setBar($("dbBar"), pct(sb.dbSizeBytes, 500*1024*1024));
     }
-    if (sb.storageProdukBytes === null || sb.storageProdukBytes === undefined){
+    // --- Storage (hanya toko yang punya bucket produk) ---
+    if (currentProject === "inventory"){
+      $("stValue").innerHTML = "—";
+      $("stSub").textContent = "Inventory tidak memakai Storage.";
+      setBar($("stBar"), 0);
+    } else if (sb.storageProdukBytes === null || sb.storageProdukBytes === undefined){
       $("stValue").innerHTML = "—";
       $("stSub").textContent = "Secret service_role belum ditempel — ukuran Storage belum bisa dibaca.";
       setBar($("stBar"), 0);
@@ -343,25 +397,30 @@
       $("stSub").textContent = pct(sb.storageProdukBytes, 1024*1024*1024).toFixed(1).replace(".", ",") + "% dari jatah gratis.";
       setBar($("stBar"), pct(sb.storageProdukBytes, 1024*1024*1024));
     }
-    $("sbNote").textContent = sb.note || (sb.metricsNote ? sb.metricsNote : "");
 
-    // --- Supabase Inventory ---
-    var inv = d.inventory || {};
-    $("invProject").textContent = inv.project || "—";
-    if (inv.dbSizeBytes === null || inv.dbSizeBytes === undefined){
-      $("invDb").textContent = "—";
+    // --- Kartu Supabase (isi ikut proyek) ---
+    $("sbTitle").textContent = "Supabase — " + p.label;
+    var rows = $("sbRows");
+    rows.innerHTML = "";
+    rows.appendChild(kvRow("Proyek", sb.project || "—", true));
+    if (currentProject === "toko"){
+      rows.appendChild(kvRow("Produk", fmtNum(sb.products)));
+      rows.appendChild(kvRow("Varian", fmtNum(sb.variants)));
+      rows.appendChild(kvRow("Pengguna Auth", fmtNum(sb.authUsers)));
+      rows.appendChild(kvRow("Koneksi DB aktif", fmtNum(sb.connections)));
+      rows.appendChild(kvRow("File di bucket produk", fmtNum(sb.storageProdukObjects)));
     } else {
-      $("invDb").textContent = fmtBytes(inv.dbSizeBytes) + " / 500 MB (" + pct(inv.dbSizeBytes, 500*1024*1024).toFixed(1).replace(".", ",") + "%)";
+      rows.appendChild(kvRow("Baris Stok Akun", fmtNum(sb.stokAkun)));
+      rows.appendChild(kvRow("Baris Supplier", fmtNum(sb.supplier)));
     }
-    $("invStokAkun").textContent = fmtNum(inv.stokAkun);
-    $("invSupplier").textContent = fmtNum(inv.supplier);
-    $("invNote").textContent = inv.note || (inv.error ? "Gagal membaca: " + inv.error : "");
+    $("sbNote").textContent = sb.note || (sb.metricsNote ? sb.metricsNote : (sb.error ? "Gagal membaca: " + sb.error : ""));
 
-    // --- Health ---
+    // --- Health (proyek ini) ---
     var hl = $("healthList");
     hl.innerHTML = "";
-    Object.keys(d.health || {}).forEach(function(k){
-      var h = d.health[k];
+    p.health.forEach(function(k){
+      var h = health[k];
+      if (!h) return;
       var row = document.createElement("div");
       row.className = "health-row";
       row.innerHTML =
@@ -375,10 +434,6 @@
       row.querySelector(".ms").textContent = (h.ms === null || h.ms === undefined) ? "—" : h.ms + " mdtk";
       hl.appendChild(row);
     });
-
-    $("updatedAt").textContent = d.generatedAtWib || "—";
-    $("cachedTag").textContent = d.cached ? " (dari cache 60 detik)" : "";
-    showBanner(null);
   }
 
   function load(manual){
@@ -409,6 +464,14 @@
     $("countdown").textContent = remaining + " dtk";
   }
 
+  var swBtns = document.querySelectorAll(".switcher .sw");
+  for (var s = 0; s < swBtns.length; s++){
+    swBtns[s].addEventListener("click", function(){
+      currentProject = this.getAttribute("data-project");
+      try { localStorage.setItem("monitorSupabaseProject", currentProject); } catch (e) {}
+      renderProject();
+    });
+  }
   $("refreshBtn").addEventListener("click", function(){ load(true); });
   load(false);
   timer = setInterval(tick, 1000);
