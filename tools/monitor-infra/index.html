@@ -142,7 +142,7 @@
       <div class="logo">M</div>
       <div>
         <h1>Monitor Infrastruktur</h1>
-        <p>Cloudflare + Supabase Raja Stok &middot; <a href="https://navhub.my.id/">← Kembali ke NavHub</a></p>
+        <p>Cloudflare + Supabase · Toko &amp; Inventory &middot; <a href="https://navhub.my.id/">← Kembali ke NavHub</a></p>
       </div>
     </div>
     <div class="actions">
@@ -192,7 +192,7 @@
 
   <div class="duo">
     <section class="card" aria-label="Supabase">
-      <h2>Supabase</h2>
+      <h2>Supabase — Toko</h2>
       <div class="kv"><span class="k">Proyek</span><span class="v mono" id="sbProject">—</span></div>
       <div class="kv"><span class="k">Produk</span><span class="v" id="sbProducts">—</span></div>
       <div class="kv"><span class="k">Varian</span><span class="v" id="sbVariants">—</span></div>
@@ -209,10 +209,19 @@
     </section>
   </div>
 
+  <section class="card" aria-label="Supabase Inventory" style="margin-top:14px">
+    <h2>Supabase — Inventory</h2>
+    <div class="kv"><span class="k">Proyek</span><span class="v mono" id="invProject">—</span></div>
+    <div class="kv"><span class="k">Ukuran Database</span><span class="v" id="invDb">—</span></div>
+    <div class="kv"><span class="k">Baris Stok Akun</span><span class="v" id="invStokAkun">—</span></div>
+    <div class="kv"><span class="k">Baris Supplier</span><span class="v" id="invSupplier">—</span></div>
+    <p class="note" id="invNote"></p>
+  </section>
+
   <footer>
     Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; Diperbarui <span id="updatedAt">—</span>
     <span id="cachedTag"></span><br />
-    Jatah gratis: 100.000 request Worker/hari &middot; DB 500 MB &middot; Storage 1 GB &middot; bandwidth 2 GB/bulan.
+    Jatah gratis: 100.000 request Worker/hari &middot; DB 500 MB per proyek &middot; Storage 1 GB &middot; bandwidth 2 GB/bulan.
   </footer>
 </div>
 
@@ -335,6 +344,18 @@
       setBar($("stBar"), pct(sb.storageProdukBytes, 1024*1024*1024));
     }
     $("sbNote").textContent = sb.note || (sb.metricsNote ? sb.metricsNote : "");
+
+    // --- Supabase Inventory ---
+    var inv = d.inventory || {};
+    $("invProject").textContent = inv.project || "—";
+    if (inv.dbSizeBytes === null || inv.dbSizeBytes === undefined){
+      $("invDb").textContent = "—";
+    } else {
+      $("invDb").textContent = fmtBytes(inv.dbSizeBytes) + " / 500 MB (" + pct(inv.dbSizeBytes, 500*1024*1024).toFixed(1).replace(".", ",") + "%)";
+    }
+    $("invStokAkun").textContent = fmtNum(inv.stokAkun);
+    $("invSupplier").textContent = fmtNum(inv.supplier);
+    $("invNote").textContent = inv.note || (inv.error ? "Gagal membaca: " + inv.error : "");
 
     // --- Health ---
     var hl = $("healthList");
