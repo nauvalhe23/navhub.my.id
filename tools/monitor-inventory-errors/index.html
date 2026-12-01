@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Error Inventory API &mdash; NavHub</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0e100d; --panel:#191c17; --panel-2:#1f231c; --line:#2a2f26;
+    --ink:#e9ebe4; --ink-2:#a8b09d; --ink-3:#6f7867;
+    --lime:#b7d929; --lime-soft:#26301a; --green:#4ade80;
+    --red:#f0776e; --red-soft:#3d2220; --amber:#e0a93e; --amber-soft:#3a2f16;
+    --blue:#6ea8e8; --radius:14px;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  a{color:var(--lime); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1120px; margin:0 auto; padding:20px 16px 48px}
+  /* ---------- header ---------- */
+  header.top{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px}
+  .brand{display:flex; align-items:center; gap:12px; min-width:0}
+  .brand .logo{
+    width:42px; height:42px; border-radius:12px; flex:0 0 auto;
+    background:var(--lime); color:#131603; display:flex; align-items:center; justify-content:center;
+    font-family:"Sora",sans-serif; font-weight:800; font-size:19px;
+  }
+  .brand h1{font-family:"Sora",sans-serif; font-size:20px; line-height:1.15; margin:0}
+  .brand p{margin:2px 0 0; color:var(--ink-2); font-size:13px}
+  .brand p a{color:var(--ink-2)}
+  .actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .badge{
+    display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:999px;
+    font-size:13px; font-weight:700; border:1px solid var(--line); background:var(--panel);
+  }
+  .badge .dot{width:9px; height:9px; border-radius:50%; background:var(--ink-3)}
+  .badge.ok{color:var(--green); border-color:#1f4d33; background:#122019}
+  .badge.ok .dot{background:var(--green)}
+  .badge.warn{color:var(--amber); border-color:#57451a; background:#241d0e}
+  .badge.warn .dot{background:var(--amber)}
+  .badge.bad{color:var(--red); border-color:#5b2a26; background:#2a1715}
+  .badge.bad .dot{background:var(--red)}
+  .btn{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    font:700 13px "Manrope",sans-serif; padding:9px 14px; border-radius:10px; cursor:pointer;
+  }
+  .btn:hover{border-color:var(--lime)}
+  .btn.primary{background:var(--lime); color:#131603; border-color:var(--lime)}
+  .btn:disabled{opacity:.55; cursor:default}
+  .countdown{font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--ink-3)}
+  /* ---------- banner ---------- */
+  .banner{
+    display:none; margin:0 0 16px; padding:12px 14px; border-radius:12px; font-size:14px; line-height:1.5;
+    border:1px solid #57451a; background:var(--amber-soft); color:#f3d9a0;
+  }
+  .banner.show{display:block}
+  .banner.err{border-color:#5b2a26; background:var(--red-soft); color:#f6b3ae}
+  /* ---------- kartu ringkasan ---------- */
+  .summary{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow);
+  }
+  .card h2{font-family:"Sora",sans-serif; font-size:15px; margin:0 0 12px}
+  .sum .label{font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-2)}
+  .sum .value{font-family:"Sora",sans-serif; font-size:26px; font-weight:800; margin:6px 0 2px; line-height:1.1}
+  .sum .value small{font-size:14px; color:var(--ink-2); font-weight:600}
+  .sum .sub{font-size:12.5px; color:var(--ink-2); line-height:1.45; min-height:18px}
+  .bar{height:8px; border-radius:99px; background:#262b22; overflow:hidden; margin-top:12px}
+  .bar > i{display:block; height:100%; border-radius:99px; background:var(--lime); width:0; transition:width .5s ease}
+  .bar > i.warn{background:var(--amber)}
+  .bar > i.bad{background:var(--red)}
+  /* ---------- tabel ---------- */
+  table.errs{width:100%; border-collapse:collapse; font-size:14px}
+  table.errs th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--ink-3); padding:8px 10px; border-bottom:1px solid var(--line); font-weight:700;
+  }
+  table.errs td{padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+  table.errs tr:last-child td{border-bottom:0}
+  td.num, th.num{text-align:right; font-family:"JetBrains Mono",monospace}
+  .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap}
+  .pill .dot{width:7px; height:7px; border-radius:50%}
+  .pill.ok{color:var(--green); background:#122019}
+  .pill.ok .dot{background:var(--green)}
+  .pill.na{color:var(--ink-2); background:#22261f}
+  .pill.na .dot{background:var(--ink-3)}
+  .pill.bad{color:var(--red); background:var(--red-soft)}
+  .pill.bad .dot{background:var(--red)}
+  .pill.warn{color:var(--amber); background:var(--amber-soft)}
+  .pill.warn .dot{background:var(--amber)}
+  .mono{font-family:"JetBrains Mono",monospace; font-size:13px}
+  .msg{font-family:"JetBrains Mono",monospace; font-size:12.5px; line-height:1.5; color:var(--ink-2); word-break:break-word}
+  .kv{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--ink-2)}
+  .kv .v{font-weight:700; text-align:right}
+  .kv .v.mono{font-family:"JetBrains Mono",monospace; font-size:13px}
+  .note{font-size:12.5px; color:var(--ink-3); line-height:1.55; margin:12px 0 0}
+  .note b{color:var(--ink-2)}
+  footer{margin-top:18px; color:var(--ink-3); font-size:12.5px; line-height:1.6}
+  footer .mono{font-size:12px}
+  .skeleton{color:var(--ink-3)}
+  .tabs{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px}
+  .tabs .tab{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--ink-2);
+    font:700 13px "Manrope",sans-serif; padding:8px 14px; border-radius:999px; cursor:pointer;
+  }
+  .tabs .tab:hover{border-color:var(--lime); color:var(--ink)}
+  .tabs .tab.active{background:var(--lime); border-color:var(--lime); color:#131603}
+  /* ---------- responsif ---------- */
+  @media (max-width:900px){
+    .summary{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 40px}
+    .brand h1{font-size:18px}
+    .summary{grid-template-columns:1fr}
+    .sum .value{font-size:24px}
+    table.errs thead{display:none}
+    table.errs, table.errs tbody, table.errs tr, table.errs td{display:block; width:100%}
+    table.errs tr{border:1px solid var(--line); border-radius:12px; padding:6px 12px; margin-bottom:10px}
+    table.errs td{border-bottom:0; padding:7px 0; display:flex; justify-content:space-between; align-items:center; gap:10px}
+    table.errs td::before{content:attr(data-label); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-3); font-weight:700}
+    table.errs td.msgcell{display:block}
+    table.errs td.msgcell::before{display:block; margin-bottom:4px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">E</div>
+      <div>
+        <h1>Error Inventory API</h1>
+        <p>Rincian error Worker <span class="mono">inventory-api</span> &middot; <a href="https://navhub.my.id/">&#8592; Kembali ke NavHub</a> &middot; <a href="https://navhub.my.id/tools/monitor-cloudflare/">Monitor Cloudflare</a></p>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="badge" id="overallBadge"><span class="dot"></span><span id="overallText">Memuat&hellip;</span></span>
+      <button class="btn primary" id="refreshBtn" type="button">&#8635; Segarkan</button>
+      <span class="countdown" id="countdown">60 dtk</span>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <section class="summary" aria-label="Ringkasan">
+    <div class="card sum">
+      <div class="label">Error 24 jam</div>
+      <div class="value" id="sum24">&mdash;</div>
+      <div class="sub" id="sum24Sub">Memuat&hellip;</div>
+      <div class="bar"><i id="bar24"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Error 7 hari</div>
+      <div class="value" id="sum7">&mdash;</div>
+      <div class="sub" id="sum7Sub">Memuat&hellip;</div>
+      <div class="bar"><i id="bar7"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Jenis terbanyak</div>
+      <div class="value" id="sumTop" style="font-size:20px">&mdash;</div>
+      <div class="sub" id="sumTopSub">Memuat&hellip;</div>
+      <div class="bar"><i id="barTop"></i></div>
+    </div>
+    <div class="card sum">
+      <div class="label">Error terbaru</div>
+      <div class="value" id="sumLast" style="font-size:20px">&mdash;</div>
+      <div class="sub" id="sumLastSub">Memuat&hellip;</div>
+      <div class="bar"><i id="barLast"></i></div>
+    </div>
+  </section>
+
+  <div class="tabs" id="jenisTabs" role="tablist" aria-label="Filter jenis"></div>
+
+  <section class="card" aria-label="Daftar error">
+    <h2>Error terbaru <span style="color:var(--ink-3); font-family:Manrope; font-size:12px; font-weight:600" id="errCount"></span></h2>
+    <table class="errs">
+      <thead><tr><th>Waktu (WIB)</th><th>Endpoint</th><th class="num">Status</th><th>Jenis</th><th>Pesan</th></tr></thead>
+      <tbody id="errsBody"><tr><td colspan="5" class="skeleton">Memuat daftar error&hellip;</td></tr></tbody>
+    </table>
+    <p class="note">Hanya error <b>tak tertangkap</b> (exception) yang tercatat di sini &mdash; itulah yang dihitung Cloudflare sebagai error. Error yang sudah ditangani worker (mis. validasi 400/403) mengembalikan pesan ke pemanggil dan tidak masuk tabel ini. Data mulai tercatat sejak pencatatan diaktifkan (tabel <span class="mono">public.error_log</span> dibuat + worker inventory-api diperbarui); error sebelum itu tidak bisa dilihat di sini.</p>
+  </section>
+
+  <section class="card" aria-label="Per jenis" style="margin-top:14px">
+    <h2>Hitungan per jenis &mdash; 7 hari</h2>
+    <div id="jenisList"><p class="skeleton">Memuat hitungan per jenis&hellip;</p></div>
+    <p class="note">Jenis: <b>uncaught</b> = exception tak tertangkap di handler; <b>supabase</b> = Supabase menjawab error (HTTP 502); <b>konfigurasi</b> = secret belum ditempel (HTTP 503); <b>cron</b> = gagal di cron harian WiFi 06:00 WIB.</p>
+  </section>
+
+  <footer>
+    Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; endpoint <span class="mono">/api/inventory-errors</span> &middot; Diperbarui <span id="updatedAt">&mdash;</span><br />
+    Tabel <span class="mono">public.error_log</span> di Supabase Inventory (retensi 30 hari).
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var API = "https://raja-stok-monitor.nauvalhe23.workers.dev/api/inventory-errors";
+  var REFRESH_SEC = 60;
+  var remaining = REFRESH_SEC;
+  var timer = null;
+  var allErrors = [];
+  var activeJenis = "semua";
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function fmtNum(n){
+    if (n === null || n === undefined) return "\u2014";
+    return Number(n).toLocaleString("id-ID");
+  }
+  function esc(s){
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function fmtWib(iso){
+    if (!iso) return "\u2014";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return esc(iso);
+    return d.toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    }).replace(".", ":").replace(".", ":") + " WIB";
+  }
+  function fmtWibShort(iso){
+    if (!iso) return "\u2014";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return esc(iso);
+    return d.toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+      hour12: false
+    }).replace(".", ":") + " WIB";
+  }
+  function showBanner(msg, isErr){
+    var b = $("banner");
+    if (!msg){ b.className = "banner"; b.textContent = ""; return; }
+    b.className = "banner show" + (isErr ? " err" : "");
+    b.textContent = msg;
+  }
+  function setBar(el, p, cls){
+    el.style.width = p + "%";
+    el.className = cls || "";
+  }
+  function jenisPill(j){
+    var cls = "warn";
+    if (j === "supabase") cls = "bad";
+    if (j === "konfigurasi") cls = "bad";
+    if (j === "cron") cls = "warn";
+    if (j === "uncaught") cls = "bad";
+    return '<span class="pill ' + cls + '"><span class="dot"></span>' + esc(j || "\u2014") + "</span>";
+  }
+
+  function renderTabs(byJenis){
+    var wrap = $("jenisTabs");
+    wrap.innerHTML = "";
+    function mkTab(value, label){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab" + (activeJenis === value ? " active" : "");
+      b.textContent = label;
+      b.addEventListener("click", function(){
+        activeJenis = value;
+        renderTabs(byJenis);
+        renderList();
+      });
+      wrap.appendChild(b);
+    }
+    mkTab("semua", "Semua (" + allErrors.length + ")");
+    (byJenis || []).forEach(function(x){
+      mkTab(x.jenis, x.jenis + " (" + fmtNum(x.count) + ")");
+    });
+  }
+
+  function renderList(){
+    var tb = $("errsBody");
+    tb.innerHTML = "";
+    var rows = allErrors.filter(function(e){
+      return activeJenis === "semua" || e.jenis === activeJenis;
+    });
+    $("errCount").textContent = rows.length ? "(" + rows.length + " ditampilkan)" : "";
+    if (!rows.length){
+      tb.innerHTML = '<tr><td colspan="5" class="skeleton">Tidak ada error' +
+        (activeJenis === "semua" ? "." : " jenis " + esc(activeJenis) + ".") + "</td></tr>";
+      return;
+    }
+    rows.forEach(function(e){
+      var tr = document.createElement("tr");
+      var td1 = document.createElement("td"); td1.setAttribute("data-label", "Waktu"); td1.className = "mono"; td1.textContent = fmtWib(e.waktu);
+      var td2 = document.createElement("td"); td2.setAttribute("data-label", "Endpoint"); td2.className = "mono"; td2.textContent = (e.method ? e.method + " " : "") + (e.endpoint || "\u2014");
+      var td3 = document.createElement("td"); td3.setAttribute("data-label", "Status"); td3.className = "num"; td3.textContent = e.status === null || e.status === undefined ? "\u2014" : e.status;
+      var td4 = document.createElement("td"); td4.setAttribute("data-label", "Jenis"); td4.innerHTML = jenisPill(e.jenis);
+      var td5 = document.createElement("td"); td5.setAttribute("data-label", "Pesan"); td5.className = "msgcell";
+      td5.innerHTML = '<span class="msg">' + esc(e.pesan || "(tanpa pesan)") + "</span>";
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5);
+      tb.appendChild(tr);
+    });
+  }
+
+  function render(d){
+    $("updatedAt").textContent = d.generatedAtWib || "\u2014";
+    var badge = $("overallBadge"), txt = $("overallText");
+    if (!d.configured){
+      badge.className = "badge warn"; txt.textContent = "Belum terhubung";
+      showBanner("Secret SUPABASE_PAT_INVENTORY belum ditempel di worker \u2014 rincian error belum bisa dibaca.", true);
+      return;
+    }
+    if (d.error){
+      badge.className = "badge warn"; txt.textContent = "Belum ada data";
+      var msg = String(d.error || "");
+      if (msg.indexOf("error_log") !== -1 || msg.indexOf("does not exist") !== -1){
+        showBanner("Tabel public.error_log belum dibuat di Supabase Inventory. Buat dulu dengan create-table-error-log.sql, lalu perbarui worker inventory-api.", true);
+      } else {
+        showBanner("Gagal membaca tabel error: " + msg, true);
+      }
+      return;
+    }
+    var total24 = d.total24h || 0;
+    var byJenis = d.byJenis || [];
+    var total7 = byJenis.reduce(function(a, x){ return a + (x.count || 0); }, 0);
+    var top = byJenis.length ? byJenis[0] : null;
+    var last = (d.errors || [])[0] || null;
+    if (total24 > 0){
+      badge.className = "badge bad"; txt.textContent = total24 + " error 24 jam";
+    } else {
+      badge.className = "badge ok"; txt.textContent = "Aman 24 jam";
+    }
+    showBanner(null);
+    // --- ringkasan ---
+    $("sum24").textContent = fmtNum(total24);
+    $("sum24Sub").textContent = total24 ? "butuh dicek" : "tidak ada error 24 jam terakhir";
+    setBar($("bar24"), Math.min(100, total24 * 10), total24 ? "bad" : "");
+    $("sum7").textContent = fmtNum(total7);
+    $("sum7Sub").textContent = "rata-rata " + (total7 / 7).toFixed(1).replace(".", ",") + "/hari";
+    setBar($("bar7"), Math.min(100, total7), total7 ? "warn" : "");
+    $("sumTop").textContent = top ? top.jenis : "\u2014";
+    $("sumTopSub").textContent = top ? fmtNum(top.count) + " kejadian 7 hari" : "belum ada data";
+    setBar($("barTop"), top && total7 ? Math.min(100, top.count / total7 * 100) : 0, top ? "warn" : "");
+    $("sumLast").textContent = last ? fmtWibShort(last.waktu) : "\u2014";
+    $("sumLastSub").textContent = last ? (last.method ? last.method + " " : "") + (last.endpoint || "") : "belum ada error tercatat";
+    setBar($("barLast"), last ? 100 : 0, last ? "bad" : "");
+    // --- daftar + jenis ---
+    allErrors = d.errors || [];
+    renderTabs(byJenis);
+    renderList();
+    var jl = $("jenisList");
+    jl.innerHTML = "";
+    if (!byJenis.length){
+      jl.innerHTML = '<p class="skeleton">Belum ada error 7 hari terakhir.</p>';
+    } else {
+      var max = 0;
+      byJenis.forEach(function(x){ if ((x.count || 0) > max) max = x.count || 0; });
+      byJenis.forEach(function(x){
+        var wrap = document.createElement("div");
+        wrap.style.marginBottom = "12px";
+        var row = document.createElement("div");
+        row.className = "kv";
+        var ks = document.createElement("span"); ks.className = "k"; ks.textContent = x.jenis;
+        var vs = document.createElement("span"); vs.className = "v"; vs.textContent = fmtNum(x.count) + " kejadian";
+        row.appendChild(ks); row.appendChild(vs);
+        var bar = document.createElement("div"); bar.className = "bar";
+        var fill = document.createElement("i");
+        fill.style.width = (max ? (x.count / max * 100) : 0) + "%";
+        fill.className = "bad";
+        bar.appendChild(fill);
+        wrap.appendChild(row); wrap.appendChild(bar);
+        jl.appendChild(wrap);
+      });
+    }
+  }
+
+  function tick(){
+    remaining -= 1;
+    if (remaining <= 0){ load(); return; }
+    $("countdown").textContent = remaining + " dtk";
+  }
+  function load(){
+    remaining = REFRESH_SEC;
+    $("countdown").textContent = remaining + " dtk";
+    fetch(API, { cache: "no-store" }).then(function(r){ return r.json(); }).then(render).catch(function(e){
+      showBanner("Gagal memuat data: " + (e && e.message || e), true);
+    });
+  }
+  $("refreshBtn").addEventListener("click", load);
+  load();
+  timer = setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
