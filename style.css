@@ -602,6 +602,18 @@
         display: inline-block;
         margin-top: 5px;
       }
+      /* Tanda status monitor di kartu: hijau sehat, kuning perlu dicek, merah error/belum terhubung */
+      .card .status-dot {
+        position: absolute; top: 10px; right: 10px;
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--faint);
+        box-shadow: 0 0 0 2px var(--panel);
+        display: none; pointer-events: none;
+      }
+      .card .status-dot.show { display: block; }
+      .card .status-dot.ok { background: #22c55e; }
+      .card .status-dot.warn { background: #eab308; }
+      .card .status-dot.bad { background: #ef4444; }
       .tag.soon { color: var(--muted); background: var(--panel-2); }
       .card .go { color: var(--faint); flex: 0 0 auto; transition: color 0.18s, transform 0.18s; display: grid; place-items: center; }
       .card:hover .go { color: var(--accent); transform: translateX(2px); }
