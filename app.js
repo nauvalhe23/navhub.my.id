@@ -391,5 +391,85 @@
             searchInput.focus();
           }
         });
+
+        /* ---------- Tanda status monitor di kartu ----------
+           Ambil /api/status + /api/inventory-errors dari Worker monitor lalu
+           pasang titik warna di kartu monitor: hijau sehat, kuning ada yang
+           perlu dicek, merah error/belum terhubung. Kalau API gagal dimuat,
+           titik tidak muncul (kartu tetap seperti biasa). */
+        (function monitorDots() {
+          var STATUS_API = 'https://raja-stok-monitor.nauvalhe23.workers.dev/api/status';
+          var ERR_API = 'https://raja-stok-monitor.nauvalhe23.workers.dev/api/inventory-errors';
+          function setDot(key, cls, title) {
+            var card = document.querySelector('[data-status="' + key + '"]');
+            if (!card) return;
+            var dot = card.querySelector('.status-dot');
+            if (!dot) {
+              dot = document.createElement('span');
+              dot.className = 'status-dot';
+              card.appendChild(dot);
+            }
+            dot.className = 'status-dot show ' + cls;
+            dot.title = title || '';
+          }
+          function statusOf(section, warnFn) {
+            if (!section || !section.configured) return ['bad', 'Belum terhubung — buka halamannya untuk detail.'];
+            if (section.error) return ['bad', 'Error: ' + section.error];
+            if (warnFn) {
+              var w = warnFn(section);
+              if (w) return ['warn', w];
+            }
+            return ['ok', 'Sehat'];
+          }
+          function applyStatus(d) {
+            var cf = d.cloudflare || {};
+            var healthBad = false;
+            if (d.health) {
+              for (var k in d.health) {
+                if (d.health[k] && d.health[k].ok === false) { healthBad = true; break; }
+              }
+            }
+            var r = statusOf(d.supabase, function () {
+              if ((cf.totalErrors || 0) > 0) return 'Ada ' + cf.totalErrors + ' error Worker hari ini.';
+              if (healthBad) return 'Ada layanan yang tidak merespons.';
+              return null;
+            });
+            setDot('supabase', r[0], r[1]);
+            r = statusOf(d.vercel, function (v) {
+              if ((v.buildsFailed || 0) > 0) return 'Ada ' + v.buildsFailed + ' build gagal bulan ini.';
+              if (v.usageRequestsError || v.usageBuildsError) return 'Sebagian data pemakaian tidak kebaca.';
+              return null;
+            });
+            setDot('vercel', r[0], r[1]);
+            r = statusOf(cf, function (c) {
+              if ((c.totalErrors || 0) > 0) return 'Ada ' + c.totalErrors + ' error Worker hari ini.';
+              return null;
+            });
+            setDot('cloudflare', r[0], r[1]);
+            r = statusOf(d.firebase, function (f) {
+              if (f.readsToday !== null && f.readsToday !== undefined && f.limits && f.readsToday > f.limits.readsPerDay * 0.8) return 'Baca Firestore hari ini sudah ' + Math.round(f.readsToday / f.limits.readsPerDay * 100) + '% dari jatah.';
+              if (f.writesToday !== null && f.writesToday !== undefined && f.limits && f.writesToday > f.limits.writesPerDay * 0.8) return 'Tulis Firestore hari ini sudah ' + Math.round(f.writesToday / f.limits.writesPerDay * 100) + '% dari jatah.';
+              return null;
+            });
+            setDot('firebase', r[0], r[1]);
+            r = statusOf(d.appsScript, function (a) {
+              if (a.percent !== null && a.percent !== undefined && a.percent > 80) return 'Kuota Apps Script sudah ' + Math.round(a.percent) + '% terpakai.';
+              return null;
+            });
+            setDot('appsscript', r[0], r[1]);
+          }
+          function applyErrStatus(d) {
+            if (!d || !d.configured) { setDot('inventory-errors', 'bad', 'Belum terhubung — buka halamannya untuk detail.'); return; }
+            if (d.error) { setDot('inventory-errors', 'bad', 'Error: ' + d.error); return; }
+            if ((d.total24h || 0) > 0) { setDot('inventory-errors', 'warn', 'Ada ' + d.total24h + ' error inventory-api 24 jam terakhir.'); return; }
+            setDot('inventory-errors', 'ok', 'Tidak ada error 24 jam terakhir.');
+          }
+          function loadDots() {
+            fetch(STATUS_API, { cache: 'no-store' }).then(function (res) { return res.json(); }).then(applyStatus).catch(function () {});
+            fetch(ERR_API, { cache: 'no-store' }).then(function (res) { return res.json(); }).then(applyErrStatus).catch(function () {});
+          }
+          loadDots();
+          setInterval(loadDots, 60000);
+        })();
       })();
     
