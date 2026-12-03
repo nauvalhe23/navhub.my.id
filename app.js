@@ -453,6 +453,7 @@
           'inventory-errors': { name: 'Error Inventory API', url: '/tools/monitor-inventory-errors/' },
           'appsscript': { name: 'Kuota Apps Script', url: '/tools/monitor-apps-script/' },
           'firebase': { name: 'Monitor Firebase', url: '/tools/monitor-firebase/' },
+          'visitors': { name: 'Pengunjung', url: '/tools/monitor-pengunjung/' },
           'muse-ai': { name: 'Monitor Muse AI', url: null }
         };
         function showMonitorDetail(key) {
@@ -505,6 +506,22 @@
               html += rowHtml('Persentase', (a.percent === null || a.percent === undefined ? '—' : Number(a.percent).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%'));
               html += rowHtml('Tanggal', a.date || '—');
               html += noteHtml('ESTIMASI — durasi resmi tidak bisa dibaca Google.');
+            }
+          } else if (key === 'visitors') {
+            if (!d) { html = noteHtml('Memuat data…'); }
+            else {
+              var v = d.visitors || {};
+              var t = v.today || {};
+              html += rowHtml('Hari ini — Pengunjung Unik', fmtInt(t.uniques));
+              html += rowHtml('Hari ini — Page View', fmtInt(t.pageViews));
+              html += rowHtml('Hari ini — Request', fmtInt(t.requests));
+              var days = v.days || [];
+              var last7 = days.slice(-7);
+              var s7u = 0, s7p = 0, s7r = 0;
+              last7.forEach(function (x) { s7u += x.uniques || 0; s7p += x.pageViews || 0; s7r += x.requests || 0; });
+              html += rowHtml('7 hari — Pengunjung Unik', fmtInt(s7u));
+              html += rowHtml('7 hari — Page View', fmtInt(s7p));
+              html += rowHtml('7 hari — Request', fmtInt(s7r));
             }
           } else if (key === 'firebase') {
             if (!d) { html = noteHtml('Memuat data…'); }
@@ -601,6 +618,9 @@
             });
             setDot('appsscript', r[0], r[1]);
             monStore.state['appsscript'] = r[0];
+            r = statusOf(d.visitors);
+            setDot('visitors', r[0], r[1]);
+            monStore.state['visitors'] = r[0];
             updateMonitorAgg();
           }
           function applyErrStatus(d) {
@@ -612,7 +632,7 @@
             updateMonitorAgg();
           }
           function updateMonitorAgg() {
-            var keys = ['supabase', 'vercel', 'cloudflare', 'inventory-errors', 'appsscript', 'firebase'];
+            var keys = ['supabase', 'vercel', 'cloudflare', 'inventory-errors', 'appsscript', 'firebase', 'visitors'];
             var counts = { ok: 0, warn: 0, bad: 0 }, known = 0;
             for (var i = 0; i < keys.length; i++) {
               var st = monStore.state[keys[i]];
@@ -622,9 +642,9 @@
             }
             if (!known) return;
             var worst = counts.bad ? 'bad' : (counts.warn ? 'warn' : 'ok');
-            var summary = '7 monitor · ' + counts.ok + ' sehat · ' + counts.warn + ' perlu dicek · ' + counts.bad + ' error · 1 segera';
+            var summary = '8 monitor · ' + counts.ok + ' sehat · ' + counts.warn + ' perlu dicek · ' + counts.bad + ' error · 1 segera';
             setDot('monitor', worst, summary);
-            if (known === 6) {
+            if (known === 7) {
               var el = document.getElementById('monitorSummary');
               if (el) el.textContent = summary;
             }
