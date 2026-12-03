@@ -350,6 +350,7 @@
         var activeCat = 'semua';
 
         function applyFilter() {
+          exitMonitorViews();
           var q = searchInput.value.trim().toLowerCase();
           var visible = 0;
           for (var i = 0; i < cards.length; i++) {
@@ -384,6 +385,143 @@
           });
         }
 
+        /* ---------- Tampilan Monitor: 1 kartu -> daftar -> detail ---------- */
+        var monStore = { status: null, err: null, state: {} };
+        var secLabel = document.querySelector('.sec-label');
+        var monitorView = document.getElementById('monitorView');
+        var monitorDetail = document.getElementById('monitorDetail');
+        var monitorGrid = document.getElementById('monitorGrid');
+        var detailTitle = document.getElementById('detailTitle');
+        var detailSub = document.getElementById('detailSub');
+        var detailRows = document.getElementById('detailRows');
+        var detailOpen = document.getElementById('detailOpen');
+        var currentDetail = null;
+
+        function exitMonitorViews() {
+          monitorView.hidden = true;
+          monitorDetail.hidden = true;
+          cardGrid.hidden = false;
+          if (secLabel) secLabel.style.display = '';
+        }
+        function showMonitorView() {
+          cardGrid.hidden = true;
+          if (secLabel) secLabel.style.display = 'none';
+          emptyState.classList.remove('show');
+          monitorDetail.hidden = true;
+          monitorView.hidden = false;
+          logActivity('Monitor');
+        }
+        document.getElementById('monitorCard').addEventListener('click', showMonitorView);
+        document.getElementById('monitorBack').addEventListener('click', function () { exitMonitorViews(); applyFilter(); });
+        document.getElementById('detailBack').addEventListener('click', function () { monitorDetail.hidden = true; monitorView.hidden = false; });
+        monitorGrid.addEventListener('click', function (ev) {
+          var t = ev.target && ev.target.closest ? ev.target.closest('[data-mon]') : null;
+          if (t) showMonitorDetail(t.getAttribute('data-mon'));
+        });
+        detailOpen.addEventListener('click', function () {
+          if (currentDetail) openTool(currentDetail.name, currentDetail.url);
+        });
+
+        function fmtInt(n) { if (n === null || n === undefined) return '—'; return Number(n).toLocaleString('id-ID'); }
+        function fmtMB(b) { if (b === null || b === undefined) return '—'; return (b / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB'; }
+        function fmtGB(b) { if (b === null || b === undefined) return '—'; return (b / 1073741824).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' GB'; }
+        function fmtWIB(iso) {
+          try { return new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB'; }
+          catch (e) { return String(iso); }
+        }
+        function rowHtml(k, v, cls) { return '<div class="mrow"><span class="k">' + k + '</span><span class="v' + (cls ? ' ' + cls : '') + '">' + v + '</span></div>'; }
+        function noteHtml(t) { return '<div class="mnote">' + t + '</div>'; }
+        function maintenanceRows() {
+          var mt = (monStore.status || {}).maintenance;
+          if (!mt || mt.error) return noteHtml('Data perawatan belum tersedia.');
+          var out = '';
+          [['Toko', mt.toko], ['Inventory', mt.inventory]].forEach(function (pair) {
+            var r = pair[1];
+            if (!r || !r.lastKeepaliveAt) { out += rowHtml('Terakhir dirawat — ' + pair[0], 'Belum ada data'); return; }
+            out += rowHtml('Terakhir dirawat — ' + pair[0], fmtWIB(r.lastKeepaliveAt));
+            var aman = new Date(new Date(r.lastKeepaliveAt).getTime() + 7 * 86400000);
+            var daysLeft = (aman - new Date()) / 86400000;
+            var cls = daysLeft < 0 ? 'bad' : (daysLeft < 1 ? 'warn' : 'ok');
+            out += rowHtml('Aman sampai — ' + pair[0], fmtWIB(aman.toISOString()), cls);
+          });
+          return out;
+        }
+        var MONITOR_META = {
+          'supabase': { name: 'Monitor Supabase', url: '/tools/monitor-infra/' },
+          'vercel': { name: 'Monitor Vercel', url: '/tools/monitor-vercel/' },
+          'cloudflare': { name: 'Monitor Cloudflare', url: '/tools/monitor-cloudflare/' },
+          'inventory-errors': { name: 'Error Inventory API', url: '/tools/monitor-inventory-errors/' },
+          'appsscript': { name: 'Kuota Apps Script', url: '/tools/monitor-apps-script/' },
+          'firebase': { name: 'Monitor Firebase', url: '/tools/monitor-firebase/' },
+          'muse-ai': { name: 'Monitor Muse AI', url: null }
+        };
+        function showMonitorDetail(key) {
+          var m = MONITOR_META[key]; if (!m) return;
+          var d = monStore.status, e = monStore.err, st = monStore.state[key];
+          detailTitle.textContent = m.name;
+          detailSub.textContent = st === 'ok' ? 'Sehat' : (st === 'warn' ? 'Ada yang perlu dicek' : (st === 'bad' ? 'Error / belum terhubung' : 'Memuat status…'));
+          var html = '';
+          if (key === 'muse-ai') {
+            html = noteHtml('Segera hadir — pemantau Muse AI belum tersedia.');
+          } else if (key === 'supabase') {
+            if (!d) { html = noteHtml('Memuat data…'); }
+            else {
+              var s = d.supabase || {}, inv = d.inventory || {};
+              html += rowHtml('Toko — Produk', fmtInt(s.products));
+              html += rowHtml('Toko — Varian', fmtInt(s.variants));
+              html += rowHtml('Toko — Ukuran DB', fmtMB(s.dbSizeBytes));
+              html += rowHtml('Inventory — Stok Akun', fmtInt(inv.stokAkun));
+              html += rowHtml('Inventory — Supplier', fmtInt(inv.supplier));
+              html += rowHtml('Inventory — Ukuran DB', fmtMB(inv.dbSizeBytes));
+              html += maintenanceRows();
+            }
+          } else if (key === 'vercel') {
+            if (!d) { html = noteHtml('Memuat data…'); }
+            else {
+              var v = d.vercel || {};
+              html += rowHtml('Deploy bulan ini', fmtInt(v.deploymentsThisMonth));
+              html += rowHtml('Deploy hari ini', fmtInt(v.deploymentsToday));
+              html += rowHtml('Build gagal', fmtInt(v.buildsFailed));
+              html += rowHtml('Bandwidth bulan ini', fmtGB(v.bandwidthBytes));
+              html += rowHtml('Request', fmtInt(v.requests));
+            }
+          } else if (key === 'cloudflare') {
+            if (!d) { html = noteHtml('Memuat data…'); }
+            else {
+              var c = d.cloudflare || {};
+              var week = (c.daily || []).reduce(function (a, x) { return a + (x.requests || 0); }, 0);
+              html += rowHtml('Request hari ini', fmtInt(c.totalRequests) + ' / ' + fmtInt(c.quota || 100000));
+              html += rowHtml('Error hari ini', fmtInt(c.totalErrors));
+              html += rowHtml('Total 7 hari', fmtInt(week));
+            }
+          } else if (key === 'inventory-errors') {
+            if (!e) { html = noteHtml('Memuat data…'); }
+            else { html += rowHtml('Error 24 jam terakhir', fmtInt(e.total24h)); }
+          } else if (key === 'appsscript') {
+            if (!d) { html = noteHtml('Memuat data…'); }
+            else {
+              var a = d.appsScript || {};
+              html += rowHtml('Estimasi hari ini', (a.totalMinutes === null || a.totalMinutes === undefined ? '—' : Number(a.totalMinutes).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' mnt'));
+              html += rowHtml('Persentase', (a.percent === null || a.percent === undefined ? '—' : Number(a.percent).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%'));
+              html += rowHtml('Tanggal', a.date || '—');
+              html += noteHtml('ESTIMASI — durasi resmi tidak bisa dibaca Google.');
+            }
+          } else if (key === 'firebase') {
+            if (!d) { html = noteHtml('Memuat data…'); }
+            else {
+              var f = d.firebase || {};
+              html += rowHtml('Project', 'catatan-keuangan-e5047');
+              html += noteHtml(f.error ? 'Belum terhubung — Monitoring API butuh billing di proyek Firebase (ditunda).' : 'Terhubung.');
+            }
+          }
+          detailRows.innerHTML = html;
+          currentDetail = m;
+          if (m.url) { detailOpen.hidden = false; detailOpen.textContent = 'Buka ' + m.name; }
+          else { detailOpen.hidden = true; }
+          monitorView.hidden = true;
+          monitorDetail.hidden = false;
+        }
+
         /* ---------- Keyboard ---------- */
         document.addEventListener('keydown', function (e) {
           if (dashScreen.classList.contains('on') && e.key === '/' && document.activeElement !== searchInput) {
@@ -409,7 +547,7 @@
               dot.className = 'status-dot';
               card.appendChild(dot);
             }
-            dot.className = 'status-dot show ' + cls;
+            dot.className = 'status-dot show ' + cls + ((key === 'monitor' && cls === 'bad') ? ' blink' : '');
             dot.title = title || '';
           }
           function statusOf(section, warnFn) {
@@ -422,6 +560,7 @@
             return ['ok', 'Sehat'];
           }
           function applyStatus(d) {
+            monStore.status = d;
             var cf = d.cloudflare || {};
             var healthBad = false;
             if (d.health) {
@@ -435,34 +574,60 @@
               return null;
             });
             setDot('supabase', r[0], r[1]);
+            monStore.state['supabase'] = r[0];
             r = statusOf(d.vercel, function (v) {
               if ((v.buildsFailed || 0) > 0) return 'Ada ' + v.buildsFailed + ' build gagal bulan ini.';
               if (v.usageRequestsError || v.usageBuildsError) return 'Sebagian data pemakaian tidak kebaca.';
               return null;
             });
             setDot('vercel', r[0], r[1]);
+            monStore.state['vercel'] = r[0];
             r = statusOf(cf, function (c) {
               if ((c.totalErrors || 0) > 0) return 'Ada ' + c.totalErrors + ' error Worker hari ini.';
               return null;
             });
             setDot('cloudflare', r[0], r[1]);
+            monStore.state['cloudflare'] = r[0];
             r = statusOf(d.firebase, function (f) {
               if (f.readsToday !== null && f.readsToday !== undefined && f.limits && f.readsToday > f.limits.readsPerDay * 0.8) return 'Baca Firestore hari ini sudah ' + Math.round(f.readsToday / f.limits.readsPerDay * 100) + '% dari jatah.';
               if (f.writesToday !== null && f.writesToday !== undefined && f.limits && f.writesToday > f.limits.writesPerDay * 0.8) return 'Tulis Firestore hari ini sudah ' + Math.round(f.writesToday / f.limits.writesPerDay * 100) + '% dari jatah.';
               return null;
             });
             setDot('firebase', r[0], r[1]);
+            monStore.state['firebase'] = r[0];
             r = statusOf(d.appsScript, function (a) {
               if (a.percent !== null && a.percent !== undefined && a.percent > 80) return 'Kuota Apps Script sudah ' + Math.round(a.percent) + '% terpakai.';
               return null;
             });
             setDot('appsscript', r[0], r[1]);
+            monStore.state['appsscript'] = r[0];
+            updateMonitorAgg();
           }
           function applyErrStatus(d) {
-            if (!d || !d.configured) { setDot('inventory-errors', 'bad', 'Belum terhubung — buka halamannya untuk detail.'); return; }
-            if (d.error) { setDot('inventory-errors', 'bad', 'Error: ' + d.error); return; }
-            if ((d.total24h || 0) > 0) { setDot('inventory-errors', 'warn', 'Ada ' + d.total24h + ' error inventory-api 24 jam terakhir.'); return; }
-            setDot('inventory-errors', 'ok', 'Tidak ada error 24 jam terakhir.');
+            monStore.err = d;
+            if (!d || !d.configured) { monStore.state['inventory-errors'] = 'bad'; setDot('inventory-errors', 'bad', 'Belum terhubung — buka halamannya untuk detail.'); }
+            else if (d.error) { monStore.state['inventory-errors'] = 'bad'; setDot('inventory-errors', 'bad', 'Error: ' + d.error); }
+            else if ((d.total24h || 0) > 0) { monStore.state['inventory-errors'] = 'warn'; setDot('inventory-errors', 'warn', 'Ada ' + d.total24h + ' error inventory-api 24 jam terakhir.'); }
+            else { monStore.state['inventory-errors'] = 'ok'; setDot('inventory-errors', 'ok', 'Tidak ada error 24 jam terakhir.'); }
+            updateMonitorAgg();
+          }
+          function updateMonitorAgg() {
+            var keys = ['supabase', 'vercel', 'cloudflare', 'inventory-errors', 'appsscript', 'firebase'];
+            var counts = { ok: 0, warn: 0, bad: 0 }, known = 0;
+            for (var i = 0; i < keys.length; i++) {
+              var st = monStore.state[keys[i]];
+              if (!st) continue;
+              known++;
+              counts[st]++;
+            }
+            if (!known) return;
+            var worst = counts.bad ? 'bad' : (counts.warn ? 'warn' : 'ok');
+            var summary = '7 monitor · ' + counts.ok + ' sehat · ' + counts.warn + ' perlu dicek · ' + counts.bad + ' error · 1 segera';
+            setDot('monitor', worst, summary);
+            if (known === 6) {
+              var el = document.getElementById('monitorSummary');
+              if (el) el.textContent = summary;
+            }
           }
           function loadDots() {
             fetch(STATUS_API, { cache: 'no-store' }).then(function (res) { return res.json(); }).then(applyStatus).catch(function () {});
