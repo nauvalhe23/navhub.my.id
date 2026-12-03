@@ -614,6 +614,37 @@
       .card .status-dot.ok { background: #22c55e; }
       .card .status-dot.warn { background: #eab308; }
       .card .status-dot.bad { background: #ef4444; }
+      /* Tampilan Monitor: 1 kartu -> daftar 7 monitor -> detail tiap monitor */
+      .mon-view[hidden] { display: none; }
+      .mon-head { display: flex; align-items: center; gap: 10px; margin: 2px 2px 12px; }
+      .back-btn {
+        display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+        min-height: 36px; padding: 7px 12px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        font: 700 12px "Manrope", sans-serif; cursor: pointer;
+      }
+      .back-btn svg { width: 15px; height: 15px; }
+      .mon-title { flex: 1 1 auto; min-width: 0; }
+      .mon-title h2 { font: 700 12.5px "Sora", sans-serif; letter-spacing: 0.09em; margin: 0; }
+      .mon-title p { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mon-count { font: 500 11px "IBM Plex Mono", monospace; color: var(--faint); white-space: nowrap; }
+      .card .status-dot.blink { animation: dotPulse 1.6s ease-in-out infinite; }
+      @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+      .detail-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 6px 14px 14px; }
+      .detail-rows .mrow { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+      .detail-rows .mrow:last-child { border-bottom: 0; }
+      .detail-rows .mrow .k { color: var(--muted); font-weight: 600; }
+      .detail-rows .mrow .v { font-weight: 700; text-align: right; }
+      .detail-rows .mrow .v.ok { color: #22c55e; }
+      .detail-rows .mrow .v.warn { color: #eab308; }
+      .detail-rows .mrow .v.bad { color: #ef4444; }
+      .detail-rows .mnote { padding: 11px 0; font-size: 13px; color: var(--muted); font-weight: 600; line-height: 1.5; }
+      .detail-open {
+        display: block; width: 100%; margin-top: 12px; padding: 12px;
+        border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink);
+        font: 800 14px "Manrope", sans-serif; cursor: pointer;
+      }
+      .detail-open[hidden] { display: none; }
       .tag.soon { color: var(--muted); background: var(--panel-2); }
       .card .go { color: var(--faint); flex: 0 0 auto; transition: color 0.18s, transform 0.18s; display: grid; place-items: center; }
       .card:hover .go { color: var(--accent); transform: translateX(2px); }
