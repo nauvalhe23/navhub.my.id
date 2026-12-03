@@ -97,6 +97,9 @@
   }
   table.workers td{padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:middle}
   table.workers tr:last-child td{border-bottom:0}
+  table.workers .w-cell{display:block}
+  table.workers .w-name{display:block}
+  table.workers .w-sub{display:block; font-size:11.5px; color:var(--ink-3); font-weight:600; margin-top:2px}
   td.num, th.num{text-align:right; font-family:"JetBrains Mono",monospace}
   .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px}
   .pill .dot{width:7px; height:7px; border-radius:50%}
@@ -221,6 +224,18 @@
 
   var $ = function(id){ return document.getElementById(id); };
 
+  /* Nama situs/layanan tiap Worker, biar tidak bingung (raja-stok = rajastok.com). */
+  var WORKER_LABELS = {
+    "raja-stok": "rajastok.com \u00b7 Toko",
+    "raja-stok-panel": "panel.rajastok.com \u00b7 Panel Admin",
+    "raja-stok-panel-api": "API Panel",
+    "raja-stok-proof": "Bukti Bayar",
+    "raja-stok-sync": "Sync Harga",
+    "raja-stok-monitor": "Monitor NavHub \u00b7 worker ini",
+    "inventory-api": "API Inventory",
+    "blogger-muse": "Blogger"
+  };
+
   function fmtNum(n){
     if (n === null || n === undefined) return "\u2014";
     return Number(n).toLocaleString("id-ID");
@@ -297,7 +312,13 @@
     } else {
       ws.forEach(function(w){
         var tr = document.createElement("tr");
-        var td1 = document.createElement("td"); td1.setAttribute("data-label", "Worker"); td1.textContent = w.name;
+        var td1 = document.createElement("td"); td1.setAttribute("data-label", "Worker");
+        var wcell = document.createElement("div"); wcell.className = "w-cell";
+        var wname = document.createElement("span"); wname.className = "w-name"; wname.textContent = w.name;
+        wcell.appendChild(wname);
+        var wlbl = WORKER_LABELS[w.name];
+        if (wlbl) { var wsub = document.createElement("span"); wsub.className = "w-sub"; wsub.textContent = wlbl; wcell.appendChild(wsub); }
+        td1.appendChild(wcell);
         var td2 = document.createElement("td"); td2.setAttribute("data-label", "Request"); td2.className = "num"; td2.textContent = fmtNum(w.requests);
         var td3 = document.createElement("td"); td3.setAttribute("data-label", "Error"); td3.className = "num"; td3.textContent = fmtNum(w.errors);
         var td4 = document.createElement("td"); td4.setAttribute("data-label", "Status");
