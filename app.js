@@ -416,7 +416,13 @@
         document.getElementById('detailBack').addEventListener('click', function () { monitorDetail.hidden = true; monitorView.hidden = false; });
         monitorGrid.addEventListener('click', function (ev) {
           var t = ev.target && ev.target.closest ? ev.target.closest('[data-mon]') : null;
-          if (t) showMonitorDetail(t.getAttribute('data-mon'));
+          if (!t) return;
+          var key = t.getAttribute('data-mon');
+          var m = MONITOR_META[key];
+          /* Kartu yang punya URL langsung dibuka — tanpa layar detail perantara.
+             Hanya Muse AI (tanpa URL) yang tetap menampilkan detail. */
+          if (m && m.url) { openTool(m.name, m.url); return; }
+          showMonitorDetail(key);
         });
         detailOpen.addEventListener('click', function () {
           if (currentDetail) openTool(currentDetail.name, currentDetail.url);
