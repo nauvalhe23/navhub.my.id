@@ -124,6 +124,27 @@
   footer{margin-top:18px; color:var(--ink-3); font-size:12.5px; line-height:1.6}
   footer .mono{font-size:12px}
   .skeleton{color:var(--ink-3)}
+  /* ---------- grafik riwayat ---------- */
+  .chart-sec{margin-top:14px}
+  .chart-head{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px}
+  .chart-head h2{margin:0}
+  .metric-picker{display:flex; gap:6px; flex-wrap:wrap}
+  .metric-picker .mp{
+    appearance:none; border:1px solid var(--line); background:var(--panel-2); color:var(--ink-2);
+    font:700 12.5px "Manrope",sans-serif; padding:7px 13px; border-radius:999px; cursor:pointer;
+  }
+  .metric-picker .mp:hover{border-color:var(--lime); color:var(--ink)}
+  .metric-picker .mp.active{background:var(--lime); border-color:var(--lime); color:#131603}
+  .chart-wrap{position:relative}
+  .chart-wrap svg{width:100%; height:auto; display:block}
+  .chart-tip{
+    position:absolute; display:none; pointer-events:none; background:#20241e;
+    border:1px solid var(--line); border-radius:8px; padding:6px 9px;
+    font-size:12px; font-weight:700; white-space:nowrap; z-index:2;
+  }
+  .chart-empty{text-align:center; color:var(--ink-3); font-size:14px; padding:56px 12px; margin:0}
+  .chart-foot{margin-top:10px; font-size:12.5px; color:var(--ink-2)}
+  .chart-foot b{color:var(--ink)}
   /* ---------- responsif ---------- */
   @media (max-width:900px){
     .summary{grid-template-columns:repeat(2,1fr)}
@@ -208,6 +229,30 @@
     <p class="note">Paling baru di atas. Pesan commit berasal dari GitHub.</p>
   </section>
 
+  <section class="card chart-sec" aria-label="Grafik riwayat">
+    <div class="chart-head">
+      <h2>Grafik riwayat</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+        <div class="switcher" id="chartRangeTabs" style="margin:0">
+          <button class="sw active" type="button" data-range="7">7 hari</button>
+          <button class="sw" type="button" data-range="30">30 hari</button>
+        </div>
+        <div class="metric-picker" id="metricPicker">
+          <button class="mp active" type="button" data-metric="bw">Bandwidth</button>
+          <button class="mp" type="button" data-metric="req">Request</button>
+          <button class="mp" type="button" data-metric="dep">Deploy</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chartSvg" viewBox="0 0 640 250" role="img" aria-label="Grafik riwayat Vercel"></svg>
+      <div class="chart-tip" id="chartTip"></div>
+      <p class="chart-empty" id="chartEmpty">Memuat data riwayat&hellip;</p>
+    </div>
+    <div class="chart-foot" id="chartFoot"></div>
+    <p class="note" id="chartNote"></p>
+  </section>
+
   <section class="card" aria-label="Bandwidth per hari" style="margin-top:14px">
     <h2>Bandwidth per hari</h2>
     <div id="dailyList"><p class="skeleton">Memuat rincian bandwidth…</p></div>
@@ -228,6 +273,13 @@
   var REFRESH_SEC = 60;
   var remaining = REFRESH_SEC;
   var timer = null;
+
+  // --- state grafik riwayat (dirender dari payload yang sama, tanpa fetch baru) ---
+  var chartVercel = null;   // objek v.vercel dari fetch /api/status terakhir
+  var chartMetric = "bw";   // bw | req | dep
+  var chartRange = 7;       // 7 | 30 (daily hanya mencakup bulan berjalan)
+  var METRIC_LABEL = { bw: "Bandwidth", req: "Request", dep: "Deploy" };
+  var METRIC_COLOR = { bw: "#b7d929", req: "#6ea8e8", dep: "#e0a93e" };
 
   var $ = function(id){ return document.getElementById(id); };
 
@@ -270,15 +322,181 @@
     var months = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
     return Number(p[2]) + " " + months[Number(p[1])-1];
   }
+  function fmtDayFull(iso){
+    var p = iso.split("-");
+    var months = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    return Number(p[2]) + " " + months[Number(p[1])-1] + " " + p[0];
+  }
+  function fmtMetricValue(val){
+    if (chartMetric === "bw") return fmtBytes(val);
+    return fmtNum(val);
+  }
+  function niceMax(v){
+    if (!v || v <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v)));
+    var n = v / p;
+    var m = n <= 1 ? 1 : (n <= 2 ? 2 : (n <= 2.5 ? 2.5 : (n <= 5 ? 5 : 10)));
+    return m * p;
+  }
+  // Tanggal WIB (YYYY-MM-DD) dari epoch ms.
+  function wibDateStr(ms){
+    var w = new Date(ms + 7*60*60*1000);
+    return w.getUTCFullYear() + "-" + String(w.getUTCMonth()+1).padStart(2, "0") + "-" + String(w.getUTCDate()).padStart(2, "0");
+  }
+  function addDaysIso(iso, delta){
+    var d = new Date(iso + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + delta);
+    return d.toISOString().slice(0, 10);
+  }
+  function todayWibIso(){
+    var w = new Date(Date.now() + 7*60*60*1000);
+    return w.getUTCFullYear() + "-" + String(w.getUTCMonth()+1).padStart(2, "0") + "-" + String(w.getUTCDate()).padStart(2, "0");
+  }
+  // Tanggal acuan jendela grafik: hari terbaru di daily, kalau tidak ada dari
+  // deploy terakhir, kalau tidak ada juga dari hari ini (WIB).
+  function chartRefDate(){
+    var v = chartVercel || {};
+    if (v.daily && v.daily.length) return v.daily[0].date; // daily urutan DESC
+    if (v.recent && v.recent.length){
+      var newest = 0;
+      v.recent.forEach(function(x){ if (x.createdAt && x.createdAt > newest) newest = x.createdAt; });
+      if (newest) return wibDateStr(newest);
+    }
+    return todayWibIso();
+  }
+  // Baris grafik untuk metrik + rentang aktif. Bandwidth/Request dari daily[]
+  // (urut menaik). Deploy TIDAK ada di daily[] — diagregasi per hari WIB dari
+  // recent[] (15 deploy terakhir), jadi hanya hari yang tercakup 15 deploy itu.
+  function chartRows(){
+    var v = chartVercel || {};
+    var ref = chartRefDate();
+    var from = addDaysIso(ref, -(chartRange - 1));
+    var rows = [];
+    if (chartMetric === "dep"){
+      var counts = {};
+      (v.recent || []).forEach(function(x){
+        if (!x.createdAt) return;
+        var d = wibDateStr(x.createdAt);
+        if (d >= from && d <= ref) counts[d] = (counts[d] || 0) + 1;
+      });
+      Object.keys(counts).sort().forEach(function(d){
+        rows.push({ date: d, value: counts[d] });
+      });
+    } else {
+      (v.daily || []).slice().reverse().forEach(function(x){
+        if (x.date >= from && x.date <= ref){
+          rows.push({ date: x.date, value: chartMetric === "bw" ? (x.bandwidthOut || 0) : (x.requests || 0) });
+        }
+      });
+    }
+    return rows;
+  }
+  function chartNoteText(){
+    if (chartMetric === "dep") return "Deploy dihitung dari 15 deploy terakhir \u2014 hanya hari yang tercakup 15 deploy itu yang terlihat.";
+    if (chartRange === 30) return "Menampilkan semua hari yang tersedia bulan ini \u2014 data riwayat hanya mencakup bulan berjalan.";
+    return "";
+  }
+  // Gambar grafik SVG garis+area dari chartRows(). Tanpa data -> tulisan jujur,
+  // bukan kotak kosong.
+  function drawChart(){
+    var svg = $("chartSvg"), tip = $("chartTip"), foot = $("chartFoot"),
+        empty = $("chartEmpty"), note = $("chartNote");
+    if (!svg) return;
+    var rows = chartRows();
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    tip.style.display = "none";
+    note.textContent = chartNoteText();
+    if (!rows.length){
+      svg.style.display = "none";
+      empty.style.display = "block";
+      empty.textContent = "Belum ada data riwayat";
+      foot.textContent = "";
+      return;
+    }
+    svg.style.display = "block";
+    empty.style.display = "none";
+    empty.textContent = ""; // jangan sisakan teks "Memuat…" di DOM
+    var NS = "http://www.w3.org/2000/svg";
+    var W = 640, H = 250, PL = 52, PR = 12, PT = 16, PB = 32;
+    var max = niceMax(Math.max.apply(null, rows.map(function(r){ return r.value; }).concat([1])));
+    function X(i){ return rows.length === 1 ? W / 2 : PL + i * (W - PL - PR) / (rows.length - 1); }
+    function Y(v){ return PT + (1 - v / max) * (H - PT - PB); }
+    var g, i;
+    for (g = 0; g <= 4; g++){
+      var gv = max * g / 4, y = Y(gv);
+      var ln = document.createElementNS(NS, "line");
+      ln.setAttribute("x1", PL); ln.setAttribute("x2", W - PR);
+      ln.setAttribute("y1", y); ln.setAttribute("y2", y);
+      ln.setAttribute("stroke", "#2a2f26"); ln.setAttribute("stroke-width", "1");
+      svg.appendChild(ln);
+      var tx = document.createElementNS(NS, "text");
+      tx.setAttribute("x", PL - 8); tx.setAttribute("y", y + 4);
+      tx.setAttribute("text-anchor", "end"); tx.setAttribute("fill", "#6f7867");
+      tx.setAttribute("font-size", "11");
+      tx.textContent = fmtMetricValue(gv);
+      svg.appendChild(tx);
+    }
+    var step = Math.max(1, Math.ceil(rows.length / 7));
+    for (i = 0; i < rows.length; i += step){
+      var xl = document.createElementNS(NS, "text");
+      xl.setAttribute("x", X(i)); xl.setAttribute("y", H - 8);
+      xl.setAttribute("text-anchor", "middle"); xl.setAttribute("fill", "#6f7867");
+      xl.setAttribute("font-size", "11");
+      xl.textContent = fmtDay(rows[i].date);
+      svg.appendChild(xl);
+    }
+    var color = METRIC_COLOR[chartMetric];
+    var pts = rows.map(function(r, idx){ return [X(idx), Y(r.value)]; });
+    var d = "M" + pts[0][0] + "," + pts[0][1];
+    for (var j = 1; j < pts.length; j++) d += " L" + pts[j][0] + "," + pts[j][1];
+    if (pts.length > 1){
+      var area = document.createElementNS(NS, "path");
+      area.setAttribute("d", d + " L" + pts[pts.length-1][0] + "," + Y(0) + " L" + pts[0][0] + "," + Y(0) + " Z");
+      area.setAttribute("fill", color); area.setAttribute("fill-opacity", "0.12");
+      svg.appendChild(area);
+    }
+    var line = document.createElementNS(NS, "path");
+    line.setAttribute("d", d); line.setAttribute("fill", "none");
+    line.setAttribute("stroke", color); line.setAttribute("stroke-width", "2.5");
+    line.setAttribute("stroke-linejoin", "round"); line.setAttribute("stroke-linecap", "round");
+    svg.appendChild(line);
+    function footHtml(r){
+      return "<b>" + fmtDayFull(r.date) + "</b> \u00b7 " + METRIC_LABEL[chartMetric] + ": <b>" + fmtMetricValue(r.value) + "</b>";
+    }
+    function showTip(r, pt){
+      var wrap = svg.parentNode;
+      var wr = wrap.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+      var sx = (pt[0] / 640) * sr.width, sy = (pt[1] / 250) * sr.height;
+      tip.style.display = "block";
+      tip.textContent = fmtDayFull(r.date) + " \u00b7 " + fmtMetricValue(r.value);
+      tip.style.left = Math.max(0, Math.min(wr.width - 150, sx + 10)) + "px";
+      tip.style.top = Math.max(0, sy - 36) + "px";
+      foot.innerHTML = footHtml(r);
+    }
+    rows.forEach(function(r, idx){
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", pts[idx][0]); c.setAttribute("cy", pts[idx][1]);
+      c.setAttribute("r", rows.length > 40 ? 2.5 : 4);
+      c.setAttribute("fill", "#0e100d"); c.setAttribute("stroke", color);
+      c.setAttribute("stroke-width", "2");
+      c.style.cursor = "pointer";
+      c.addEventListener("mouseenter", function(){ showTip(r, pts[idx]); });
+      c.addEventListener("click", function(){ showTip(r, pts[idx]); });
+      svg.appendChild(c);
+    });
+    foot.innerHTML = footHtml(rows[rows.length - 1]);
+  }
 
   function render(d){
     var v = d.vercel || {};
+    chartVercel = v;
     $("updatedAt").textContent = d.generatedAtWib || "\u2014";
     $("cachedTag").textContent = d.cached ? " (dari cache 60 detik)" : "";
     var badge = $("overallBadge"), txt = $("overallText");
     if (!v.configured){
       badge.className = "badge warn"; txt.textContent = "Belum terhubung";
       showBanner("Secret VERCEL_API_TOKEN belum ditempel di worker \u2014 data Vercel belum bisa dibaca.", true);
+      drawChart();
       return;
     }
     if (v.error){
@@ -363,6 +581,7 @@
       });
     }
     $("dailyNote").textContent = "Yang dihitung jatah 100 GB hanya bandwidth keluar (masuk tidak dihitung). Cache bulan ini: " + fmtNum(v.hits) + " hit · " + fmtNum(v.misses) + " miss.";
+    drawChart();
   }
 
   function tick(){
@@ -375,9 +594,25 @@
     $("countdown").textContent = remaining + " dtk";
     fetch(API, { cache: "no-store" }).then(function(r){ return r.json(); }).then(render).catch(function(e){
       showBanner("Gagal memuat data: " + (e && e.message || e), true);
+      drawChart(); // jangan stuck "Memuat…" bila fetch gagal
     });
   }
   $("refreshBtn").addEventListener("click", load);
+  // Pemilih metrik + rentang grafik: gambar ulang dari payload yang sudah ada.
+  (function(){
+    var tabs = document.querySelectorAll("#chartRangeTabs .sw");
+    for (var i = 0; i < tabs.length; i++) tabs[i].addEventListener("click", function(){
+      chartRange = Number(this.getAttribute("data-range"));
+      for (var k = 0; k < tabs.length; k++) tabs[k].classList.toggle("active", tabs[k] === this);
+      drawChart();
+    });
+    var mps = document.querySelectorAll("#metricPicker .mp");
+    for (var j = 0; j < mps.length; j++) mps[j].addEventListener("click", function(){
+      chartMetric = this.getAttribute("data-metric");
+      for (var k = 0; k < mps.length; k++) mps[k].classList.toggle("active", mps[k] === this);
+      drawChart();
+    });
+  })();
   load();
   timer = setInterval(tick, 1000);
 })();
