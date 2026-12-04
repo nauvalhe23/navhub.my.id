@@ -313,7 +313,7 @@
       box.innerHTML = '<div class="chart-empty">Belum ada data riwayat</div>';
       return;
     }
-    var W = 640, H = 260, PL = 38, PR = 12, PT = 14, PB = 30;
+    var W = 640, H = 260, PL = 38, PR = 24, PT = 14, PB = 30;
     var pw = W - PL - PR, ph = H - PT - PB;
     var max = 1;
     rows.forEach(function(r){ if (r.count > max) max = r.count; });
@@ -343,7 +343,7 @@
       }
       svg += '<circle class="chart-dot" data-i="' + i + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) +
         '" r="16" fill="transparent"/>' +
-        '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#0e100d" stroke="#b7d929" stroke-width="2"/>';
+        '<circle class="chart-dot" data-i="' + i + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#0e100d" stroke="#b7d929" stroke-width="2"/>';
     });
     svg += "</svg>";
     box.innerHTML = svg;
@@ -355,7 +355,7 @@
     var tip = $("chartTip");
     if (!tip) return;
     tip.textContent = fmtDayLong(p.date) + " \u00b7 " + fmtNum(p.count) + " error";
-    tip.style.left = (p.x / p.W * 100) + "%";
+    tip.style.left = Math.min(88, Math.max(12, p.x / p.W * 100)) + "%";
     tip.style.top = (p.y / p.H * 100) + "%";
     tip.className = "chart-tip show";
   }
