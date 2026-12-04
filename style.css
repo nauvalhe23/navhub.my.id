@@ -616,6 +616,7 @@
       .card .status-dot.bad { background: #ef4444; }
       /* Tampilan Monitor: 1 kartu -> daftar 8 monitor -> detail tiap monitor */
       .mon-view[hidden] { display: none; }
+      .grid[hidden] { display: none; }
       .mon-head { display: flex; align-items: center; gap: 10px; margin: 2px 2px 12px; }
       .back-btn {
         display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
