@@ -112,6 +112,21 @@
   .tag.resmi{background:#122019; color:var(--green)}
   footer{margin-top:18px; font-size:12.5px; color:var(--ink-3); line-height:1.6}
   .skeleton{color:var(--ink-3); font-size:14px}
+  .chart-sec{margin-top:14px}
+  .chart-head{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px}
+  .chart-head h2{margin:0}
+  .chart-metric{font-size:12px; font-weight:800; letter-spacing:.03em; padding:4px 11px; border-radius:999px; background:var(--lime-soft); color:var(--lime)}
+  .chart-wrap{position:relative}
+  .chart-wrap svg{width:100%; height:auto; display:block}
+  .chart-tip{
+    position:absolute; display:none; pointer-events:none; z-index:2;
+    background:#20241e; border:1px solid var(--line); border-radius:8px;
+    padding:6px 9px; font-size:12px; font-weight:700; white-space:nowrap;
+    transform:translate(-50%,-130%);
+  }
+  .chart-foot{margin-top:10px; font-size:12.5px; color:var(--ink-2)}
+  .chart-foot b{color:var(--ink)}
+  .chart-empty{margin:0; padding:28px 0; text-align:center}
   @media (max-width:860px){
     .summary{grid-template-columns:repeat(2,1fr)}
     .duo{grid-template-columns:1fr}
@@ -182,6 +197,19 @@
     <p class="note">Label <b>ESTIMASI</b> berarti angka dihitung dari log poller/sinkron di VM, bukan dibaca dari Google. Label <b>RESMI</b> berarti dari Processes API Google (baru tampil bila token ber-scope <span class="mono">script.processes</span> sudah dipasang).</p>
   </section>
 
+  <section class="card chart-sec" aria-label="Grafik riwayat pemakaian">
+    <div class="chart-head">
+      <h2>Grafik riwayat pemakaian</h2>
+      <span class="chart-metric">Menit</span>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chartSvg" viewBox="0 0 640 250" role="img" aria-label="Grafik riwayat pemakaian Apps Script"></svg>
+      <div class="chart-tip" id="chartTip"></div>
+      <p class="skeleton chart-empty" id="chartEmpty">Memuat grafik&hellip;</p>
+    </div>
+    <div class="chart-foot" id="chartFoot"></div>
+  </section>
+
   <section class="card" aria-label="Tren harian" style="margin-top:14px">
     <h2>Total per hari &mdash; 7 hari</h2>
     <div id="dailyList"><p class="skeleton">Memuat tren harian&hellip;</p></div>
@@ -248,6 +276,104 @@
     if (src === "estimasi") return '<span class="tag est">ESTIMASI</span>';
     return "";
   }
+  function fmtDayFull(iso){
+    if (!iso) return "\u2014";
+    var p = iso.split("-");
+    var months = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    return Number(p[2]) + " " + months[Number(p[1])-1] + " " + p[0];
+  }
+  function niceMax(v){
+    if (!v || v <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v)));
+    var n = v / p;
+    var m = n <= 1 ? 1 : (n <= 2 ? 2 : (n <= 2.5 ? 2.5 : (n <= 5 ? 5 : 10)));
+    return m * p;
+  }
+  // Grafik riwayat: SVG garis+area, digambar dari appsScript.daily[] yang sama
+  // dengan payload yang sudah di-fetch (tanpa fetch baru). daily urutan DESC,
+  // digambar kronologis (terlama di kiri). Satu metrik: Menit.
+  function renderChart(daily){
+    var svg = $("chartSvg"), tip = $("chartTip"), empty = $("chartEmpty"), foot = $("chartFoot");
+    var NS = "http://www.w3.org/2000/svg";
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    tip.style.display = "none";
+    var rows = (daily || []).slice().reverse();
+    if (!rows.length){
+      svg.style.display = "none";
+      empty.style.display = "block";
+      empty.textContent = "Belum ada data riwayat";
+      foot.textContent = "";
+      return;
+    }
+    svg.style.display = "block";
+    empty.style.display = "none";
+    empty.textContent = ""; // jangan sisakan teks awal di DOM walau tersembunyi
+    var W = 640, H = 250, PL = 46, PR = 12, PT = 16, PB = 32;
+    var vals = rows.map(function(x){ return x.minutes || 0; });
+    var max = niceMax(Math.max.apply(null, vals.concat([1])));
+    function X(i){ return rows.length === 1 ? W / 2 : PL + i * (W - PL - PR) / (rows.length - 1); }
+    function Y(v){ return PT + (1 - v / max) * (H - PT - PB); }
+    var g, i;
+    for (g = 0; g <= 4; g++){
+      var gv = max * g / 4, y = Y(gv);
+      var ln = document.createElementNS(NS, "line");
+      ln.setAttribute("x1", PL); ln.setAttribute("x2", W - PR);
+      ln.setAttribute("y1", y); ln.setAttribute("y2", y);
+      ln.setAttribute("stroke", "#2a2f26"); ln.setAttribute("stroke-width", "1");
+      svg.appendChild(ln);
+      var tx = document.createElementNS(NS, "text");
+      tx.setAttribute("x", PL - 8); tx.setAttribute("y", y + 4);
+      tx.setAttribute("text-anchor", "end"); tx.setAttribute("fill", "#6f7867"); tx.setAttribute("font-size", "11");
+      tx.textContent = fmtMenit(gv);
+      svg.appendChild(tx);
+    }
+    var step = Math.max(1, Math.ceil(rows.length / 7));
+    for (i = 0; i < rows.length; i += step){
+      var xl = document.createElementNS(NS, "text");
+      xl.setAttribute("x", X(i)); xl.setAttribute("y", H - 8);
+      xl.setAttribute("text-anchor", "middle"); xl.setAttribute("fill", "#6f7867"); xl.setAttribute("font-size", "11");
+      xl.textContent = fmtDay(rows[i].date);
+      svg.appendChild(xl);
+    }
+    var pts = rows.map(function(r, idx){ return [X(idx), Y(r.minutes || 0)]; });
+    var d = "M" + pts[0][0] + "," + pts[0][1];
+    for (var j = 1; j < pts.length; j++) d += " L" + pts[j][0] + "," + pts[j][1];
+    if (pts.length > 1){
+      var area = document.createElementNS(NS, "path");
+      area.setAttribute("d", d + " L" + pts[pts.length-1][0] + "," + Y(0) + " L" + pts[0][0] + "," + Y(0) + " Z");
+      area.setAttribute("fill", "#b7d929"); area.setAttribute("fill-opacity", "0.12");
+      svg.appendChild(area);
+    }
+    var line = document.createElementNS(NS, "path");
+    line.setAttribute("d", d); line.setAttribute("fill", "none");
+    line.setAttribute("stroke", "#b7d929"); line.setAttribute("stroke-width", "2.5");
+    line.setAttribute("stroke-linejoin", "round"); line.setAttribute("stroke-linecap", "round");
+    svg.appendChild(line);
+    function footText(r){
+      return "<b>" + fmtDayFull(r.date) + "</b> \u00b7 Menit: <b>" + fmtMenit(r.minutes) + " mnt</b>";
+    }
+    function showPoint(r, pt){
+      tip.style.display = "block";
+      tip.textContent = fmtDayFull(r.date) + " \u00b7 " + fmtMenit(r.minutes) + " mnt";
+      tip.style.left = (pt[0] / W * 100) + "%";
+      tip.style.top = (pt[1] / H * 100) + "%";
+      foot.innerHTML = footText(r);
+    }
+    rows.forEach(function(r, idx){
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", pts[idx][0]); c.setAttribute("cy", pts[idx][1]);
+      c.setAttribute("r", rows.length > 40 ? 2.5 : 4);
+      c.setAttribute("fill", "#0e100d"); c.setAttribute("stroke", "#b7d929"); c.setAttribute("stroke-width", "2");
+      c.setAttribute("tabindex", "0");
+      c.style.cursor = "pointer";
+      c.addEventListener("mouseenter", function(){ showPoint(r, pts[idx]); });
+      c.addEventListener("click", function(){ showPoint(r, pts[idx]); });
+      c.addEventListener("focus", function(){ showPoint(r, pts[idx]); });
+      svg.appendChild(c);
+    });
+    // Bawaan: keterangan hari terbaru (tooltip baru muncul saat titik diklik/disentuh).
+    foot.innerHTML = footText(rows[rows.length - 1]);
+  }
 
   function render(d){
     var a = d.appsScript || {};
@@ -257,11 +383,13 @@
     if (!a.configured){
       badge.className = "badge warn"; txt.textContent = "Belum ada data";
       showBanner(a.note || "Belum ada data kuota Apps Script — jalankan collector VM dulu.", true);
+      renderChart([]);
       return;
     }
     if (a.error){
       badge.className = "badge bad"; txt.textContent = "Ada yang perlu dicek";
       showBanner("Apps Script: " + a.error, true);
+      renderChart([]);
       return;
     }
     var mins = a.totalMinutes, quota = a.quotaMinutes || 90;
@@ -330,6 +458,7 @@
     var dl = $("dailyList");
     dl.innerHTML = "";
     var daily = a.daily || [];
+    renderChart(daily);
     if (!daily.length){
       dl.innerHTML = '<p class="skeleton">Belum ada data tren harian.</p>';
     } else {
@@ -367,6 +496,8 @@
     $("countdown").textContent = remaining + " dtk";
     fetch(API, { cache: "no-store" }).then(function(r){ return r.json(); }).then(render).catch(function(e){
       showBanner("Gagal memuat data: " + (e && e.message || e), true);
+      var ce = $("chartEmpty");
+      if (ce){ $("chartSvg").style.display = "none"; ce.style.display = "block"; ce.textContent = "Grafik tidak tersedia \u2014 gagal memuat data."; }
     });
   }
   $("refreshBtn").addEventListener("click", load);
