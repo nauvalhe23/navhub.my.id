@@ -409,7 +409,7 @@
       s.points.forEach(function(p){ if (dates.indexOf(p.date) === -1) dates.push(p.date); });
     });
     dates.sort();
-    var W = 640, H = 240, PL = 58, PR = 12, PT = 12, PB = 28;
+    var W = 640, H = 240, PL = 58, PR = 24, PT = 12, PB = 28;
     var maxV = 0;
     usable.forEach(function(s){ s.points.forEach(function(p){ if (p.value > maxV) maxV = p.value; }); });
     var yMax = niceMax(maxV);
