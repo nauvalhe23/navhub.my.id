@@ -119,6 +119,22 @@
   }
   .tabs .tab:hover{border-color:var(--lime); color:var(--ink)}
   .tabs .tab.active{background:var(--lime); border-color:var(--lime); color:#131603}
+  /* ---------- grafik ---------- */
+  .chart-head{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px}
+  .chart-head h2{margin:0}
+  .chart-head .tabs{margin:0}
+  .chart-box{position:relative; min-height:220px}
+  .chart-box svg{display:block; width:100%; height:auto}
+  .chart-empty{display:flex; align-items:center; justify-content:center; min-height:220px; color:var(--ink-3); font-size:14px; text-align:center; padding:16px}
+  .chart-tip{
+    position:absolute; z-index:2; display:none; pointer-events:none;
+    transform:translate(-50%,calc(-100% - 10px));
+    background:#262b22; border:1px solid var(--line); border-radius:8px;
+    padding:6px 10px; font-size:12.5px; font-weight:700; white-space:nowrap;
+    box-shadow:var(--shadow);
+  }
+  .chart-tip.show{display:block}
+  .chart-dot{cursor:pointer}
   /* ---------- responsif ---------- */
   @media (max-width:900px){
     .summary{grid-template-columns:repeat(2,1fr)}
@@ -186,6 +202,21 @@
 
   <div class="tabs" id="jenisTabs" role="tablist" aria-label="Filter jenis"></div>
 
+  <section class="card" aria-label="Grafik error per hari" style="margin-bottom:14px">
+    <div class="chart-head">
+      <h2>Error per hari</h2>
+      <div class="tabs range" id="chartRange" role="group" aria-label="Rentang grafik">
+        <button type="button" class="tab active" data-days="7">7 hari</button>
+        <button type="button" class="tab" data-days="30">30 hari</button>
+      </div>
+    </div>
+    <div class="chart-box" id="chartBox">
+      <div class="chart-tip" id="chartTip"></div>
+      <div id="chartSvg"><div class="chart-empty">Memuat grafik&hellip;</div></div>
+    </div>
+    <p class="note">Ketuk titik pada grafik untuk melihat jumlah error pada tanggal tersebut. Data dihitung dari pencatatan error 30 hari terakhir.</p>
+  </section>
+
   <section class="card" aria-label="Daftar error">
     <h2>Error terbaru <span style="color:var(--ink-3); font-family:Manrope; font-size:12px; font-weight:600" id="errCount"></span></h2>
     <table class="errs">
@@ -216,6 +247,8 @@
   var timer = null;
   var allErrors = [];
   var activeJenis = "semua";
+  var dailyData = null;
+  var rangeDays = 7;
 
   var $ = function(id){ return document.getElementById(id); };
 
@@ -247,6 +280,86 @@
       hour12: false
     }).replace(".", ":") + " WIB";
   }
+  function fmtDayShort(iso){
+    // "2026-12-04" -> "4 Des"
+    if (!iso) return "\u2014";
+    var p = String(iso).split("-");
+    if (p.length !== 3) return esc(iso);
+    var bulan = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+    return parseInt(p[2], 10) + " " + (bulan[parseInt(p[1], 10) - 1] || "");
+  }
+  function fmtDayLong(iso){
+    // "2026-12-04" -> "4 Des 2026"
+    if (!iso) return "\u2014";
+    var p = String(iso).split("-");
+    if (p.length !== 3) return esc(iso);
+    return fmtDayShort(iso) + " " + p[0];
+  }
+
+  /* ---------- grafik error per hari (SVG garis + area, tanpa library) ---------- */
+  function renderChart(failed){
+    var box = $("chartSvg");
+    var tip = $("chartTip");
+    if (tip) tip.className = "chart-tip";
+    if (failed || !dailyData || !dailyData.length){
+      box.innerHTML = '<div class="chart-empty">' +
+        (failed ? "Gagal memuat riwayat" : "Belum ada data riwayat") + "</div>";
+      return;
+    }
+    var rows = dailyData.slice(-rangeDays).map(function(r){
+      return { date: r.date, count: Number(r.count) || 0 };
+    });
+    if (!rows.length){
+      box.innerHTML = '<div class="chart-empty">Belum ada data riwayat</div>';
+      return;
+    }
+    var W = 640, H = 260, PL = 38, PR = 12, PT = 14, PB = 30;
+    var pw = W - PL - PR, ph = H - PT - PB;
+    var max = 1;
+    rows.forEach(function(r){ if (r.count > max) max = r.count; });
+    var pts = rows.map(function(r, i){
+      var x = rows.length === 1 ? PL + pw / 2 : PL + pw * i / (rows.length - 1);
+      var y = PT + ph - (r.count / max) * ph;
+      return { x: x, y: y, date: r.date, count: r.count };
+    });
+    var line = pts.map(function(p, i){
+      return (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+    }).join(" ");
+    var area = line + " L" + pts[pts.length - 1].x.toFixed(1) + " " + (PT + ph) +
+      " L" + pts[0].x.toFixed(1) + " " + (PT + ph) + " Z";
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik jumlah error per hari">';
+    [max, Math.round(max / 2), 0].forEach(function(v){
+      var gy = PT + ph - (v / max) * ph;
+      svg += '<line x1="' + PL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + gy.toFixed(1) +
+        '" stroke="#2a2f26" stroke-width="1"/>' +
+        '<text x="' + (PL - 6) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#6f7867" font-family="JetBrains Mono,monospace">' + v + "</text>";
+    });
+    svg += '<path d="' + area + '" fill="#b7d929" fill-opacity="0.12"/>';
+    svg += '<path d="' + line + '" fill="none" stroke="#b7d929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    var step = rows.length <= 7 ? 1 : 5;
+    pts.forEach(function(p, i){
+      if (i % step === 0 || i === pts.length - 1){
+        svg += '<text x="' + p.x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#6f7867" font-family="JetBrains Mono,monospace">' + esc(fmtDayShort(p.date)) + "</text>";
+      }
+      svg += '<circle class="chart-dot" data-i="' + i + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) +
+        '" r="16" fill="transparent"/>' +
+        '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#0e100d" stroke="#b7d929" stroke-width="2"/>';
+    });
+    svg += "</svg>";
+    box.innerHTML = svg;
+    box.setAttribute("data-points", JSON.stringify(pts.map(function(p){
+      return { date: p.date, count: p.count, x: p.x, y: p.y, W: W, H: H };
+    })));
+  }
+  function showChartTip(p){
+    var tip = $("chartTip");
+    if (!tip) return;
+    tip.textContent = fmtDayLong(p.date) + " \u00b7 " + fmtNum(p.count) + " error";
+    tip.style.left = (p.x / p.W * 100) + "%";
+    tip.style.top = (p.y / p.H * 100) + "%";
+    tip.className = "chart-tip show";
+  }
+
   function showBanner(msg, isErr){
     var b = $("banner");
     if (!msg){ b.className = "banner"; b.textContent = ""; return; }
@@ -318,6 +431,7 @@
     if (!d.configured){
       badge.className = "badge warn"; txt.textContent = "Belum terhubung";
       showBanner("Secret SUPABASE_PAT_INVENTORY belum ditempel di worker \u2014 rincian error belum bisa dibaca.", true);
+      renderChart(false);
       return;
     }
     if (d.error){
@@ -328,6 +442,7 @@
       } else {
         showBanner("Gagal membaca tabel error: " + msg, true);
       }
+      renderChart(false);
       return;
     }
     var total24 = d.total24h || 0;
@@ -354,6 +469,9 @@
     $("sumLast").textContent = last ? fmtWibShort(last.waktu) : "\u2014";
     $("sumLastSub").textContent = last ? (last.method ? last.method + " " : "") + (last.endpoint || "") : "belum ada error tercatat";
     setBar($("barLast"), last ? 100 : 0, last ? "bad" : "");
+    // --- grafik ---
+    dailyData = Array.isArray(d.daily) ? d.daily : null;
+    renderChart(false);
     // --- daftar + jenis ---
     allErrors = d.errors || [];
     renderTabs(byJenis);
@@ -394,9 +512,27 @@
     $("countdown").textContent = remaining + " dtk";
     fetch(API, { cache: "no-store" }).then(function(r){ return r.json(); }).then(render).catch(function(e){
       showBanner("Gagal memuat data: " + (e && e.message || e), true);
+      renderChart(true);
     });
   }
   $("refreshBtn").addEventListener("click", load);
+  Array.prototype.forEach.call(document.querySelectorAll("#chartRange .tab"), function(b){
+    b.addEventListener("click", function(){
+      rangeDays = parseInt(b.getAttribute("data-days"), 10) || 7;
+      Array.prototype.forEach.call(document.querySelectorAll("#chartRange .tab"), function(x){
+        x.classList.toggle("active", x === b);
+      });
+      renderChart(false);
+    });
+  });
+  $("chartSvg").addEventListener("click", function(ev){
+    var t = ev.target && ev.target.closest ? ev.target.closest("[data-i]") : null;
+    if (!t) return;
+    var pts = [];
+    try { pts = JSON.parse($("chartSvg").getAttribute("data-points") || "[]"); } catch (e) { pts = []; }
+    var p = pts[parseInt(t.getAttribute("data-i"), 10)];
+    if (p) showChartTip(p);
+  });
   load();
   timer = setInterval(tick, 1000);
 })();
