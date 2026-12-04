@@ -129,6 +129,34 @@
   footer{margin-top:18px; color:var(--ink-3); font-size:12.5px; line-height:1.6}
   footer .mono{font-size:12px}
   .skeleton{color:var(--ink-3)}
+  /* ---------- grafik ---------- */
+  .chart-card{margin-top:14px}
+  .chart-head{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between}
+  .chart-head h2{margin:0}
+  .seg{display:flex; gap:6px; flex-wrap:wrap}
+  .seg button{
+    appearance:none; border:1px solid var(--line); background:var(--panel-2); color:var(--ink-2);
+    font:700 12.5px "Manrope",sans-serif; padding:7px 12px; border-radius:999px; cursor:pointer;
+  }
+  .seg button:hover{border-color:var(--lime); color:var(--ink)}
+  .seg button.active{background:var(--lime); border-color:var(--lime); color:#131603}
+  .chart-box{position:relative; margin-top:14px}
+  .chart-box svg{display:block; width:100%; height:auto}
+  .chart-empty{padding:56px 16px; text-align:center; color:var(--ink-3); font-size:14px}
+  .legend{display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:10px; font-size:12.5px; color:var(--ink-2)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .legend i{width:10px; height:10px; border-radius:3px; display:inline-block}
+  .chart-tip{
+    position:absolute; display:none; pointer-events:none; z-index:2;
+    background:#0b0d0a; border:1px solid var(--line); border-radius:8px;
+    padding:7px 10px; font-size:12.5px; line-height:1.5; box-shadow:var(--shadow); white-space:nowrap;
+  }
+  .chart-tip b{font-family:"JetBrains Mono",monospace}
+  .chart-tip .tt-date{color:var(--ink-2)}
+  .chart-note{font-size:12.5px; color:var(--ink-3); line-height:1.55; margin:10px 0 0}
+  .chart-box .axis{font:11px "JetBrains Mono",monospace; fill:var(--ink-3)}
+  .chart-box .grid{stroke:#262b22; stroke-width:1}
+  .chart-box .pt{cursor:pointer}
   /* ---------- responsif ---------- */
   @media (max-width:900px){
     .summary{grid-template-columns:repeat(2,1fr)}
@@ -199,6 +227,18 @@
     </div>
   </section>
 
+  <section class="card chart-card" aria-label="Grafik Request dan Error per Worker">
+    <div class="chart-head">
+      <h2>Request / Error per Worker — 7 hari</h2>
+      <div class="seg" id="reqSeg" role="group" aria-label="Metrik grafik Worker">
+        <button type="button" data-metric="requests" class="active">Request</button>
+        <button type="button" data-metric="errors">Error</button>
+      </div>
+    </div>
+    <div class="chart-box" id="reqChartBox"><div class="chart-empty">Memuat…</div></div>
+    <div class="legend" id="reqLegend"></div>
+  </section>
+
   <section class="card" aria-label="Workers">
     <h2>Workers Cloudflare <span style="color:var(--ink-3); font-family:Manrope; font-size:12px; font-weight:600" id="cfDate"></span></h2>
     <table class="workers">
@@ -206,6 +246,19 @@
       <tbody id="workersBody"><tr><td colspan="4" class="skeleton">Memuat data Worker…</td></tr></tbody>
     </table>
     <p class="note" id="cfNote"></p>
+  </section>
+
+  <section class="card chart-card" aria-label="Grafik ukuran database dan jumlah baris">
+    <div class="chart-head">
+      <h2>Ukuran DB &amp; Jumlah Baris — 30 hari</h2>
+      <div class="seg" id="dbSeg" role="group" aria-label="Metrik grafik database">
+        <button type="button" data-metric="dbSize" class="active">Ukuran DB</button>
+        <button type="button" data-metric="rows">Baris</button>
+      </div>
+    </div>
+    <div class="chart-box" id="dbChartBox"><div class="chart-empty">Memuat…</div></div>
+    <div class="legend" id="dbLegend"></div>
+    <p class="chart-note" id="dbChartNote"></p>
   </section>
 
   <div class="duo">
@@ -312,6 +365,173 @@
     return ok
       ? '<span class="pill ok"><span class="dot"></span>' + (label || "Sehat") + "</span>"
       : '<span class="pill bad"><span class="dot"></span>' + (label || "Bermasalah") + "</span>";
+  }
+
+  // ---------- grafik SVG (tanpa library eksternal) ----------
+  // Daftar worker per proyek mengikuti kontrak /api/status (dailyByWorker).
+  var CHART_WORKERS = {
+    toko: ["blogger-muse", "raja-stok", "raja-stok-panel", "raja-stok-panel-api", "raja-stok-proof", "raja-stok-sync"],
+    inventory: ["inventory-api"]
+  };
+  var CHART_COLORS = ["#b7d929", "#6ea8e8", "#e0a93e", "#4ade80", "#f0776e", "#c084fc"];
+  var chartMetricReq = "requests";
+  var chartMetricDb = "dbSize";
+
+  function escHtml(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function fmtDateShort(d){
+    var p = String(d || "").split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] : String(d || "");
+  }
+  function niceMax(v){
+    if (!(v > 0)) return 1;
+    var pow = Math.pow(10, Math.floor(Math.log10(v)));
+    var n = v / pow;
+    var m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return m * pow;
+  }
+  function fmtAxis(v, isBytes){
+    if (isBytes) return fmtBytes(v);
+    if (v >= 1000) return (v / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " rb";
+    return fmtNum(v);
+  }
+  // series: [{name, color, points:[{date, value}]}] — hanya titik non-null.
+  function buildChart(box, legendEl, series, opts){
+    legendEl.innerHTML = "";
+    var usable = series.filter(function(s){ return s.points.length > 0; });
+    if (!usable.length){
+      box.innerHTML = '<div class="chart-empty">Belum ada data riwayat</div>';
+      return;
+    }
+    var dates = [];
+    usable.forEach(function(s){
+      s.points.forEach(function(p){ if (dates.indexOf(p.date) === -1) dates.push(p.date); });
+    });
+    dates.sort();
+    var W = 640, H = 240, PL = 58, PR = 12, PT = 12, PB = 28;
+    var maxV = 0;
+    usable.forEach(function(s){ s.points.forEach(function(p){ if (p.value > maxV) maxV = p.value; }); });
+    var yMax = niceMax(maxV);
+    var xi = function(i){ return dates.length === 1 ? W / 2 : PL + (i / (dates.length - 1)) * (W - PL - PR); };
+    var yv = function(v){ return PT + (1 - v / yMax) * (H - PT - PB); };
+    var html = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik garis">';
+    var g, gv, gy;
+    for (g = 0; g <= 4; g++){
+      gv = yMax * g / 4; gy = yv(gv);
+      html += '<line class="grid" x1="' + PL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + gy.toFixed(1) + '"/>';
+      html += '<text class="axis" x="' + (PL - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end">' + escHtml(fmtAxis(gv, opts.isBytes)) + '</text>';
+    }
+    dates.forEach(function(dt, i){
+      if (dates.length > 10 && i % 2 === 1) return;
+      html += '<text class="axis" x="' + xi(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + escHtml(fmtDateShort(dt)) + '</text>';
+    });
+    usable.forEach(function(s){
+      var pts = s.points.slice().sort(function(a, b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+      var coords = pts.map(function(p){ return xi(dates.indexOf(p.date)).toFixed(1) + "," + yv(p.value).toFixed(1); });
+      if (pts.length > 1){
+        var area = "M" + coords[0].split(",")[0] + "," + yv(0).toFixed(1) +
+          " L" + coords.join(" L") +
+          " L" + coords[coords.length - 1].split(",")[0] + "," + yv(0).toFixed(1) + " Z";
+        html += '<path d="' + area + '" fill="' + s.color + '" fill-opacity="0.12" stroke="none"/>';
+        html += '<polyline points="' + coords.join(" ") + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      }
+      pts.forEach(function(p){
+        html += '<circle class="pt" cx="' + xi(dates.indexOf(p.date)).toFixed(1) + '" cy="' + yv(p.value).toFixed(1) +
+          '" r="4.5" fill="#0e100d" stroke="' + s.color + '" stroke-width="2"' +
+          ' data-date="' + escHtml(p.date) + '" data-name="' + escHtml(s.name) + '"' +
+          ' data-label="' + escHtml(opts.valueLabel) + '"' +
+          ' data-value="' + escHtml(opts.isBytes ? fmtBytes(p.value) : fmtNum(p.value)) + '"/>';
+      });
+    });
+    html += '</svg><div class="chart-tip"></div>';
+    box.innerHTML = html;
+    usable.forEach(function(s){
+      var sp = document.createElement("span");
+      sp.innerHTML = '<i style="background:' + s.color + '"></i>';
+      sp.appendChild(document.createTextNode(s.name));
+      legendEl.appendChild(sp);
+    });
+  }
+  // Klik/sentuh titik → tooltip tanggal + nilai; klik di luar titik menutupnya.
+  function bindChartTip(box){
+    box.addEventListener("click", function(ev){
+      var tip = box.querySelector(".chart-tip");
+      if (!tip) return;
+      var t = ev.target;
+      if (t && t.classList && t.classList.contains("pt")){
+        var cx = parseFloat(t.getAttribute("cx")), cy = parseFloat(t.getAttribute("cy"));
+        tip.innerHTML = '<span class="tt-date">' + escHtml(t.getAttribute("data-date")) + '</span><br>' +
+          '<b>' + escHtml(t.getAttribute("data-name")) + '</b> — ' + escHtml(t.getAttribute("data-label")) + ': <b>' + escHtml(t.getAttribute("data-value")) + '</b>';
+        tip.style.display = "block";
+        var leftPct = Math.min(88, Math.max(12, cx / 640 * 100));
+        var topPct = Math.max(14, cy / 240 * 100);
+        tip.style.left = leftPct + "%";
+        tip.style.top = topPct + "%";
+        tip.style.transform = "translate(-50%,-110%)";
+      } else {
+        tip.style.display = "none";
+      }
+    });
+  }
+
+  function renderCharts(){
+    var d = lastData;
+    var cf = (d && d.cloudflare) || {};
+    // --- Grafik 1: Request/Error per Worker per hari ---
+    var daily = Array.isArray(cf.dailyByWorker) ? cf.dailyByWorker : null;
+    var series = [];
+    if (daily){
+      CHART_WORKERS[currentProject].forEach(function(name, idx){
+        var pts = [];
+        daily.forEach(function(row){
+          if (!row || row.scriptName !== name) return;
+          var v = chartMetricReq === "requests" ? row.requests : row.errors;
+          if (v === null || v === undefined) return;
+          pts.push({ date: row.date, value: Number(v) });
+        });
+        if (pts.length) series.push({ name: name, color: CHART_COLORS[idx % CHART_COLORS.length], points: pts });
+      });
+    }
+    buildChart($("reqChartBox"), $("reqLegend"), series, { isBytes: false, valueLabel: chartMetricReq === "requests" ? "Request" : "Error" });
+    // --- Grafik 2: Ukuran DB + jumlah baris per hari ---
+    var usage = (d && d.usageDaily) || {};
+    var days = Array.isArray(usage.days) ? usage.days : null;
+    var series2 = [];
+    if (days){
+      var pts2 = [];
+      days.forEach(function(row){
+        if (!row || row.project !== currentProject) return;
+        var v = null;
+        if (chartMetricDb === "dbSize"){
+          v = row.dbSizeBytes;
+        } else if (currentProject === "toko"){
+          var parts = [row.products, row.variants].filter(function(x){ return x !== null && x !== undefined; });
+          if (parts.length) v = parts.reduce(function(a, b){ return a + b; }, 0);
+        } else {
+          var parts2 = [row.stokAkun, row.supplier].filter(function(x){ return x !== null && x !== undefined; });
+          if (parts2.length) v = parts2.reduce(function(a, b){ return a + b; }, 0);
+        }
+        if (v === null || v === undefined) return;
+        pts2.push({ date: row.date, value: Number(v) });
+      });
+      if (pts2.length){
+        series2.push({
+          name: currentProject === "toko" ? (chartMetricDb === "dbSize" ? "Ukuran DB" : "Produk + Varian") : (chartMetricDb === "dbSize" ? "Ukuran DB" : "Stok Akun + Supplier"),
+          color: CHART_COLORS[0],
+          points: pts2
+        });
+      }
+    }
+    buildChart($("dbChartBox"), $("dbLegend"), series2, { isBytes: chartMetricDb === "dbSize", valueLabel: chartMetricDb === "dbSize" ? "Ukuran DB" : "Baris" });
+    var note = $("dbChartNote");
+    if (usage.since){
+      note.textContent = "Data mulai dicatat " + usage.since + ", grafik terisi seiring waktu.";
+    } else if (usage.configured === false){
+      note.textContent = "Riwayat pemakaian belum dikonfigurasi di Worker.";
+    } else {
+      note.textContent = "Riwayat pemakaian belum mulai dicatat.";
+    }
   }
 
   function render(d){
@@ -456,6 +676,7 @@
       hl.appendChild(row);
     });
     bwRender();
+    renderCharts();
   }
 
   // --- Bandwidth manual (tidak ada API otomatis) ---
@@ -515,6 +736,7 @@
         if (!lastData){
           $("overallText").textContent = "Gagal memuat";
           $("overallBadge").className = "badge bad";
+          renderCharts();
         }
       })
       .finally(function(){ btn.disabled = false; });
@@ -535,6 +757,24 @@
     });
   }
   $("refreshBtn").addEventListener("click", function(){ load(true); });
+  // Pemilih metrik grafik
+  function bindSeg(segId, getMetric, setMetric){
+    var seg = $(segId);
+    var btns = seg.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++){
+      btns[i].addEventListener("click", function(){
+        setMetric(this.getAttribute("data-metric"));
+        for (var j = 0; j < btns.length; j++){
+          btns[j].classList.toggle("active", btns[j] === this);
+        }
+        renderCharts();
+      });
+    }
+  }
+  bindSeg("reqSeg", function(){ return chartMetricReq; }, function(m){ chartMetricReq = m; });
+  bindSeg("dbSeg", function(){ return chartMetricDb; }, function(m){ chartMetricDb = m; });
+  bindChartTip($("reqChartBox"));
+  bindChartTip($("dbChartBox"));
   $("bwSave").addEventListener("click", function(){
     var mb = parseFloat(String($("bwInput").value).replace(",", "."));
     if (!(mb >= 0)){ $("bwSub").textContent = "Masukkan angka MB yang valid (contoh: 843 atau 1250,5)."; return; }
