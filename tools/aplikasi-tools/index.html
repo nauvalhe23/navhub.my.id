@@ -51,7 +51,7 @@
     appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--ink);
     font:700 13px "Manrope",sans-serif; padding:9px 14px; border-radius:10px; cursor:pointer;
   }
-  .btn:hover{border-color:var(--lime)}
+  .btn:hover{border-color:var(--lime); text-decoration:none}
   .btn.primary{background:var(--lime); color:#131603; border-color:var(--lime)}
   .btn:disabled{opacity:.55; cursor:default}
   /* ---------- banner ---------- */
@@ -141,6 +141,7 @@
     </div>
     <div class="actions">
       <span class="badge" id="totalBadge"><span class="dot"></span><span id="totalText">Memuat&hellip;</span></span>
+      <a class="btn" href="https://docs.google.com/spreadsheets/d/1y-Wx0yqAMoJPnVOe3nk8jFwcxnIeumHwf9AfJWUkQqc/edit" target="_blank" rel="noopener">Buka Sheet &#8599;</a>
       <button class="btn primary" id="refreshBtn" type="button">&#8635; Segarkan</button>
     </div>
   </header>
