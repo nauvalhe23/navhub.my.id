@@ -312,6 +312,12 @@
       if (!q) return true;
       return ((it.nama || "") + " " + (it.fungsi || "") + " " + (it.jenis || "")).toLowerCase().indexOf(q) !== -1;
     });
+    // Tampilkan urut No naik (urutan baris di Sheet tidak selalu urut No).
+    rows.sort(function(a, b){
+      var na = (a.no === null || a.no === undefined) ? 999999 : a.no;
+      var nb = (b.no === null || b.no === undefined) ? 999999 : b.no;
+      return na - nb;
+    });
     $("resultCount").textContent = rows.length === allItems.length
       ? "Menampilkan " + fmtNum(rows.length) + " skill."
       : "Menampilkan " + fmtNum(rows.length) + " dari " + fmtNum(allItems.length) + " skill.";
