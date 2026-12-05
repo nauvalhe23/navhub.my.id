@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-05T15:06:10.427666+07:00",
-  "total": 102,
+  "updatedAt": "2026-12-05T17:01:12.843349+07:00",
+  "total": 103,
   "items": [
     {
       "no": 90,
@@ -918,6 +918,15 @@
       "fungsi": "Sumber: repo VoltAgent/awesome-design-md — https://github.com/VoltAgent/awesome-design-md (MIT, 134 file DESIGN.md, 133 ribu star). Dipasang 5 Des 2026 atas permintaan user, dipakai pertama untuk mockup landing Raja Stok gaya Shopify. DESIGN.md adalah satu file markdown berisi sistem desain sebuah brand terkenal: palet warna + kode hex, font + hierarki tipografi, gaya tombol/kartu/input, spacing, bayangan, do's and don'ts, dan perilaku responsif. File ini dibaca AI agent supaya UI yang dibuat konsisten dengan bahasa visual brand itu, bukan tampilan generik AI. Ini BUKAN skill instruksi (bukan SKILL.md) — ini file referensi gaya. Cara pakainya: copy satu file DESIGN.md brand ke root project, lalu suruh agent membangun halaman mengikuti token di file itu.",
       "link": "https://github.com/VoltAgent/awesome-design-md",
       "download": "https://github.com/VoltAgent/awesome-design-md/archive/refs/heads/main.zip",
+      "update": "5/12/2026"
+    },
+    {
+      "no": 103,
+      "nama": "raja-stok-qris-admin",
+      "jenis": "Konektor",
+      "fungsi": "- custom.raja-stok-qris-admin connects Muse to the admin API of the Raja Stok QRIS Worker (raja-stok-qris-test) through https://rajastok.com/api. It authenticates with the registered api_key credential, sent as the X-Admin-Token header. - The credential is the Worker env var QRIS_ADMIN_TOKEN, set by the user in the Cloudflare dashboard. The connector never shows its value. - The helper is ~/workspace/custom-connectors/custom.raja-stok-qris-admin/bin/qris_admin.py. It calls one admin endpoint per run and prints the JSON response. - The connection was registered with credentials.request_api_access and these details. Reuse them to reconnect.",
+      "link": "Lokal — ~/workspace/custom-connectors/custom.raja-stok-qris-admin",
+      "download": "— (tidak ada unduhan publik)",
       "update": "5/12/2026"
     }
   ]
