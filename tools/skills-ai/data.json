@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-05T12:42:02.955941+07:00",
-  "total": 101,
+  "updatedAt": "2026-12-05T15:06:10.427666+07:00",
+  "total": 102,
   "items": [
     {
       "no": 90,
@@ -909,6 +909,15 @@
       "fungsi": "Sumber: video Yusril Asrul (@yusrilweb3), \"Kuasai Kemampuan ini\", Facebook Reel 3 Des 2026 — https://www.facebook.com/share/r/1JK8omvh8C/ Disimpan 5 Des 2026 atas permintaan user di chat Ide, supaya pengerjaan proyek Raja Stok / Inventory / NavHub lebih mudah. Pakai daftar ini sebagai checklist saat merencanakan atau mengerjakan proyek: pilih jalur yang sesuai, lalu kerjakan sesuai stack-nya, bukan asal coding. - Logika pemrograman, Git - HTML / CSS / JavaScript, Flutter - Frontend + backend, database, REST API, deployment - Terapkan ke: toko rajastok.com, panel admin, Inventory Control standalone, NavHub, aplikasi Android (Auto Reply, Status WA, cloner)",
       "link": "Lokal — ~/workspace/custom-skills/kuasai-kemampuan-dev",
       "download": "— (tidak ada unduhan publik)",
+      "update": "5/12/2026"
+    },
+    {
+      "no": 102,
+      "nama": "design-md",
+      "jenis": "Custom",
+      "fungsi": "Sumber: repo VoltAgent/awesome-design-md — https://github.com/VoltAgent/awesome-design-md (MIT, 134 file DESIGN.md, 133 ribu star). Dipasang 5 Des 2026 atas permintaan user, dipakai pertama untuk mockup landing Raja Stok gaya Shopify. DESIGN.md adalah satu file markdown berisi sistem desain sebuah brand terkenal: palet warna + kode hex, font + hierarki tipografi, gaya tombol/kartu/input, spacing, bayangan, do's and don'ts, dan perilaku responsif. File ini dibaca AI agent supaya UI yang dibuat konsisten dengan bahasa visual brand itu, bukan tampilan generik AI. Ini BUKAN skill instruksi (bukan SKILL.md) — ini file referensi gaya. Cara pakainya: copy satu file DESIGN.md brand ke root project, lalu suruh agent membangun halaman mengikuti token di file itu.",
+      "link": "https://github.com/VoltAgent/awesome-design-md",
+      "download": "https://github.com/VoltAgent/awesome-design-md/archive/refs/heads/main.zip",
       "update": "5/12/2026"
     }
   ]
