@@ -460,6 +460,7 @@
           'appsscript': { name: 'Kuota Apps Script', url: '/tools/monitor-apps-script/' },
           'firebase': { name: 'Monitor Firebase', url: '/tools/monitor-firebase/' },
           'visitors': { name: 'Pengunjung', url: '/tools/monitor-pengunjung/' },
+          'skills': { name: 'Monitor Skills AI', url: '/tools/monitor-skills/' },
           'muse-ai': { name: 'Monitor Muse AI', url: null }
         };
         function showMonitorDetail(key) {
@@ -513,6 +514,25 @@
               html += rowHtml('Tanggal', a.date || '—');
               html += noteHtml('ESTIMASI — durasi resmi tidak bisa dibaca Google.');
             }
+          } else if (key === 'skills') {
+            html = noteHtml('Memuat data…');
+            detailRows.innerHTML = html;
+            fetch('/tools/monitor-skills/data.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (sj) {
+              if (currentDetail !== m) return;
+              var items = sj.items || [];
+              var c = { 'Sistem': 0, 'Custom': 0, 'Konektor': 0 };
+              items.forEach(function (it) { if (c[it.jenis] !== undefined) c[it.jenis]++; });
+              var h = '';
+              h += rowHtml('Total skill', fmtInt(sj.total !== undefined && sj.total !== null ? sj.total : items.length));
+              h += rowHtml('Sistem', fmtInt(c['Sistem']));
+              h += rowHtml('Custom', fmtInt(c['Custom']));
+              h += rowHtml('Konektor', fmtInt(c['Konektor']));
+              h += rowHtml('Terakhir diperbarui', sj.updatedAt ? fmtWIB(sj.updatedAt) : '—');
+              detailRows.innerHTML = h;
+            }).catch(function () {
+              if (currentDetail !== m) return;
+              detailRows.innerHTML = noteHtml('Data skill belum bisa dimuat — buka halamannya untuk detail.');
+            });
           } else if (key === 'visitors') {
             if (!d) { html = noteHtml('Memuat data…'); }
             else {
@@ -638,7 +658,7 @@
             updateMonitorAgg();
           }
           function updateMonitorAgg() {
-            var keys = ['supabase', 'vercel', 'cloudflare', 'inventory-errors', 'appsscript', 'firebase', 'visitors'];
+            var keys = ['supabase', 'vercel', 'cloudflare', 'inventory-errors', 'appsscript', 'firebase', 'visitors', 'skills'];
             var counts = { ok: 0, warn: 0, bad: 0 }, known = 0;
             for (var i = 0; i < keys.length; i++) {
               var st = monStore.state[keys[i]];
@@ -648,9 +668,9 @@
             }
             if (!known) return;
             var worst = counts.bad ? 'bad' : (counts.warn ? 'warn' : 'ok');
-            var summary = '8 monitor · ' + counts.ok + ' sehat · ' + counts.warn + ' perlu dicek · ' + counts.bad + ' error · 1 segera';
+            var summary = '9 monitor · ' + counts.ok + ' sehat · ' + counts.warn + ' perlu dicek · ' + counts.bad + ' error · 1 segera';
             setDot('monitor', worst, summary);
-            if (known === 7) {
+            if (known === 8) {
               var el = document.getElementById('monitorSummary');
               if (el) el.textContent = summary;
             }
@@ -658,6 +678,12 @@
           function loadDots() {
             fetch(STATUS_API, { cache: 'no-store' }).then(function (res) { return res.json(); }).then(applyStatus).catch(function () {});
             fetch(ERR_API, { cache: 'no-store' }).then(function (res) { return res.json(); }).then(applyErrStatus).catch(function () {});
+            fetch('/tools/monitor-skills/data.json', { cache: 'no-store' }).then(function (res) { return res.json(); }).then(function (sj) {
+              var total = (sj.items || []).length;
+              monStore.state['skills'] = 'ok';
+              setDot('skills', 'ok', fmtInt(total) + ' skill AI terdaftar.');
+              updateMonitorAgg();
+            }).catch(function () {});
           }
           loadDots();
           setInterval(loadDots, 60000);
