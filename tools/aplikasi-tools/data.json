@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2026-12-05T12:42:06.477556+07:00",
+  "total": 1,
+  "items": [
+    {
+      "no": 1,
+      "nama": "叠号 — Multi-Agent Account Manager (v0.5.0)",
+      "fungsi": "Kelola banyak akun AI (Muse, Hark, Cue) dalam satu aplikasi: sesi terisolasi per akun, grup chat multi-agen, tampil sisa kuota, login via cookie, proxy per akun, sinkron terenkripsi antar perangkat (Windows/macOS/Android/iOS)",
+      "repo": "https://github.com/ldjx7/multi-agent-account-manager",
+      "rilis": "https://github.com/ldjx7/multi-agent-account-manager/releases/tag/v0.5.0",
+      "tanggal": "2026-12-05"
+    }
+  ]
+}
