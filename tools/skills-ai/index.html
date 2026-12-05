@@ -96,7 +96,7 @@
   .filters .sw .n{opacity:.75; font-weight:600}
   .result-count{font-size:13px; color:var(--ink-2); margin:0 0 10px}
   /* ---------- tabel skill ---------- */
-  table.skills{width:100%; border-collapse:collapse; font-size:14px}
+  table.skills{width:100%; border-collapse:collapse; font-size:14px; table-layout:fixed}
   table.skills th{
     text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em;
     color:var(--ink-3); padding:8px 10px; border-bottom:1px solid var(--line); font-weight:700;
@@ -104,7 +104,7 @@
   table.skills td{padding:11px 10px; border-bottom:1px solid var(--line); vertical-align:top}
   table.skills tr:last-child td{border-bottom:0}
   td.num, th.num{text-align:right; font-family:"JetBrains Mono",monospace; white-space:nowrap}
-  td.name{font-weight:700; font-family:"JetBrains Mono",monospace; font-size:13px; white-space:nowrap}
+  td.name{font-weight:700; font-family:"JetBrains Mono",monospace; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .pill{display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap}
   .pill.sistem{color:var(--blue); background:var(--blue-soft)}
   .pill.custom{color:var(--lime); background:var(--lime-soft)}
@@ -143,6 +143,7 @@
     table.skills td::before{content:attr(data-label); display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-3); font-weight:700; margin-bottom:3px}
     table.skills td.num{text-align:left}
     table.skills td.link{white-space:normal; overflow:visible; text-overflow:clip}
+    table.skills td.name{white-space:normal; overflow-wrap:anywhere}
   }
 </style>
 </head>
@@ -208,6 +209,7 @@
   <section class="card" aria-label="Daftar skill">
     <h2>Daftar skill <span style="color:var(--ink-3); font-family:Manrope; font-size:12px; font-weight:600" id="listSub"></span></h2>
     <table class="skills">
+      <colgroup><col style="width:44px"><col style="width:280px"><col style="width:92px"><col><col style="width:170px"><col style="width:150px"></colgroup>
       <thead><tr><th class="num">No</th><th>Nama</th><th>Jenis</th><th>Fungsi</th><th>Link Skill</th><th>Unduhan</th></tr></thead>
       <tbody id="skillsBody"><tr><td colspan="6" class="skeleton">Memuat daftar skill&hellip;</td></tr></tbody>
     </table>
@@ -259,6 +261,7 @@
   }
   function linkCell(value){
     var td = document.createElement("td");
+    td.className = "link";
     td.setAttribute("data-label", "Link");
     if (isUrl(value)) {
       var a = document.createElement("a");
@@ -332,7 +335,7 @@
     rows.forEach(function(it){
       var tr = document.createElement("tr");
       var tdNo = document.createElement("td"); tdNo.className = "num"; tdNo.setAttribute("data-label", "No"); tdNo.textContent = (it.no === null || it.no === undefined) ? "\u2014" : it.no;
-      var tdName = document.createElement("td"); tdName.className = "name"; tdName.setAttribute("data-label", "Nama"); tdName.textContent = it.nama || "\u2014";
+      var tdName = document.createElement("td"); tdName.className = "name"; tdName.setAttribute("data-label", "Nama"); tdName.textContent = it.nama || "\u2014"; tdName.title = it.nama || "";
       var tdKind = document.createElement("td"); tdKind.setAttribute("data-label", "Jenis");
       var pill = document.createElement("span"); pill.className = "pill " + kindClass(it.jenis); pill.textContent = it.jenis || "\u2014";
       tdKind.appendChild(pill);
