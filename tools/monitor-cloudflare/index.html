@@ -89,6 +89,12 @@
   .bar > i{display:block; height:100%; border-radius:99px; background:var(--lime); width:0; transition:width .5s ease}
   .bar > i.warn{background:var(--amber)}
   .bar > i.bad{background:var(--red)}
+  /* ---------- kartu KV ---------- */
+  .kv-card{margin-bottom:14px}
+  .kv-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+  .kv-head h2{margin:0}
+  .kv-ns{margin:6px 0 0; font-size:13px; color:var(--ink-2)}
+  .kv-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:16px}
   /* ---------- tabel worker ---------- */
   table.workers{width:100%; border-collapse:collapse; font-size:14px}
   table.workers th{
@@ -109,6 +115,8 @@
   .pill.na .dot{background:var(--ink-3)}
   .pill.bad{color:var(--red); background:var(--red-soft)}
   .pill.bad .dot{background:var(--red)}
+  .pill.warn{color:var(--amber); background:var(--amber-soft)}
+  .pill.warn .dot{background:var(--amber)}
   .mono{font-family:"JetBrains Mono",monospace; font-size:13px}
   /* ---------- duo ---------- */
   .duo{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
@@ -158,6 +166,7 @@
     .wrap{padding:14px 12px 40px}
     .brand h1{font-size:18px}
     .summary{grid-template-columns:1fr}
+    .kv-grid{grid-template-columns:1fr}
     .sum .value{font-size:24px}
     table.workers thead{display:none}
     table.workers, table.workers tbody, table.workers tr, table.workers td{display:block; width:100%}
@@ -214,6 +223,35 @@
     </div>
   </section>
 
+  <section class="card kv-card" aria-label="KV hari ini" id="kvCard" hidden>
+    <div class="kv-head">
+      <h2>KV &mdash; Hari Ini</h2>
+      <span class="pill na" id="kvStatus"><span class="dot"></span>Memuat&hellip;</span>
+    </div>
+    <p class="kv-ns">Namespace <span class="mono">raja-stok-qris-test</span></p>
+    <div class="kv-grid">
+      <div class="sum">
+        <div class="label">Reads</div>
+        <div class="value" id="kvReads">&mdash;</div>
+        <div class="sub" id="kvReadsSub">Memuat&hellip;</div>
+        <div class="bar"><i id="kvReadsBar"></i></div>
+      </div>
+      <div class="sum">
+        <div class="label">Writes</div>
+        <div class="value" id="kvWrites">&mdash;</div>
+        <div class="sub" id="kvWritesSub">Memuat&hellip;</div>
+        <div class="bar"><i id="kvWritesBar"></i></div>
+      </div>
+      <div class="sum">
+        <div class="label">Lists</div>
+        <div class="value" id="kvLists">&mdash;</div>
+        <div class="sub" id="kvListsSub">Memuat&hellip;</div>
+        <div class="bar"><i id="kvListsBar"></i></div>
+      </div>
+    </div>
+    <p class="note" id="kvNote"></p>
+  </section>
+
   <section class="card" aria-label="Workers">
     <h2>Workers &mdash; hari ini <span style="color:var(--ink-3); font-family:Manrope; font-size:12px; font-weight:600" id="cfDate"></span></h2>
     <table class="workers">
@@ -254,7 +292,7 @@
   <footer>
     Data live dari Worker <span class="mono">raja-stok-monitor</span> &middot; Diperbarui <span id="updatedAt">&mdash;</span>
     <span id="cachedTag"></span><br />
-    Jatah gratis: 100.000 request Worker/hari.
+    Jatah gratis: 100.000 request Worker/hari &middot; 100.000 baca KV/hari &middot; 1.000 tulis KV/hari.
   </footer>
 </div>
 
@@ -426,11 +464,88 @@
       : '<span class="pill bad"><span class="dot"></span>' + (label || "Bermasalah") + "</span>";
   }
 
+  /* ---------- kartu KV hari ini ---------- */
+  function kvLevelOf(kv){
+    if (!kv || !kv.configured || kv.error || !kv.today) return "na";
+    var r = kv.today.reads || 0, lim = (kv.limits && kv.limits.reads) || 100000;
+    if (r >= lim) return "bad";
+    if (r > lim * 0.8) return "warn";
+    return "ok";
+  }
+  function kvExhaustedBanner(kv){
+    var r = (kv.today && kv.today.reads) || 0;
+    return "Kuota baca KV hari ini sudah habis \u2014 " + fmtNum(r) + " dari " + fmtNum((kv.limits && kv.limits.reads) || 100000) + "/hari di namespace raja-stok-qris-test. Pembacaan KV ditolak sampai kuota pulih besok pukul 07:00 WIB; harga, status order, dan lunas otomatis tertunda.";
+  }
+  function kvNearBanner(kv){
+    var r = (kv.today && kv.today.reads) || 0;
+    var lim = (kv.limits && kv.limits.reads) || 100000;
+    return "Pemakaian baca KV hari ini sudah " + (r / lim * 100).toFixed(1).replace(".", ",") + "% (" + fmtNum(r) + " dari " + fmtNum(lim) + "/hari) \u2014 kuota hampir habis.";
+  }
+  function renderKv(kv){
+    var card = $("kvCard");
+    if (!kv){ card.hidden = true; return "na"; }
+    card.hidden = false;
+    var pillEl = $("kvStatus");
+    var lim = kv.limits || { reads: 100000, writes: 1000, lists: 1000 };
+    if (!kv.configured){
+      pillEl.className = "pill na"; pillEl.innerHTML = '<span class="dot"></span>Belum terhubung';
+      $("kvReads").textContent = "\u2014"; $("kvReadsSub").textContent = "Belum dikonfigurasi";
+      setBar($("kvReadsBar"), 0, "");
+      $("kvWrites").textContent = "\u2014"; $("kvWritesSub").textContent = "Belum dikonfigurasi";
+      setBar($("kvWritesBar"), 0, "");
+      $("kvLists").textContent = "\u2014"; $("kvListsSub").textContent = "Belum dikonfigurasi";
+      setBar($("kvListsBar"), 0, "");
+      $("kvNote").textContent = kv.note || "Secret CF_API_TOKEN belum ditempel di worker \u2014 pemakaian KV belum bisa dibaca.";
+      return "na";
+    }
+    if (kv.error || !kv.today){
+      pillEl.className = "pill bad"; pillEl.innerHTML = '<span class="dot"></span>Gagal memuat';
+      $("kvReads").textContent = "\u2014"; $("kvReadsSub").textContent = "Data KV gagal dimuat";
+      setBar($("kvReadsBar"), 0, "");
+      $("kvWrites").textContent = "\u2014"; $("kvWritesSub").textContent = "Data KV gagal dimuat";
+      setBar($("kvWritesBar"), 0, "");
+      $("kvLists").textContent = "\u2014"; $("kvListsSub").textContent = "Data KV gagal dimuat";
+      setBar($("kvListsBar"), 0, "");
+      $("kvNote").textContent = "KV: " + (kv.error || "data tidak tersedia.");
+      return "na";
+    }
+    var t = kv.today;
+    var rPct = (t.reads || 0) / (lim.reads || 100000) * 100;
+    var wPct = (t.writes || 0) / (lim.writes || 1000) * 100;
+    var lPct = (t.lists || 0) / (lim.lists || 1000) * 100;
+    $("kvReads").textContent = fmtNum(t.reads);
+    $("kvReadsSub").textContent = "dari " + fmtNum(lim.reads) + "/hari \u00b7 " + rPct.toFixed(1).replace(".", ",") + "%";
+    setBar($("kvReadsBar"), Math.min(100, rPct), rPct >= 100 ? "bad" : (rPct > 80 ? "warn" : ""));
+    $("kvWrites").textContent = fmtNum(t.writes);
+    $("kvWritesSub").textContent = "dari " + fmtNum(lim.writes) + "/hari \u00b7 " + wPct.toFixed(1).replace(".", ",") + "%";
+    setBar($("kvWritesBar"), Math.min(100, wPct), wPct >= 100 ? "bad" : (wPct > 80 ? "warn" : ""));
+    $("kvLists").textContent = fmtNum(t.lists);
+    $("kvListsSub").textContent = "dari " + fmtNum(lim.lists) + "/hari \u00b7 " + lPct.toFixed(1).replace(".", ",") + "%";
+    setBar($("kvListsBar"), Math.min(100, lPct), lPct >= 100 ? "bad" : (lPct > 80 ? "warn" : ""));
+    var level = kvLevelOf(kv);
+    if (level === "bad"){
+      pillEl.className = "pill bad"; pillEl.innerHTML = '<span class="dot"></span>Kuota habis';
+    } else if (level === "warn"){
+      pillEl.className = "pill warn"; pillEl.innerHTML = '<span class="dot"></span>Hampir habis';
+    } else {
+      pillEl.className = "pill ok"; pillEl.innerHTML = '<span class="dot"></span>Aman';
+    }
+    var note = "";
+    if (kv.yesterday){
+      note = "Kemarin (" + fmtDay(kv.yesterday.date) + "): Reads " + fmtNum(kv.yesterday.reads) + " \u00b7 Writes " + fmtNum(kv.yesterday.writes) + " \u00b7 Lists " + fmtNum(kv.yesterday.lists) + ". ";
+    }
+    note += "Kuota KV pulih sendiri besok pukul 07:00 WIB.";
+    $("kvNote").textContent = note;
+    return level;
+  }
+
   function render(d){
     var c = d.cloudflare || {};
     $("updatedAt").textContent = d.generatedAtWib || "\u2014";
     $("cachedTag").textContent = d.cached ? " (dari cache 60 detik)" : "";
     var badge = $("overallBadge"), txt = $("overallText");
+    // Kartu KV dirender dulu (juga saat Cloudflare belum terhubung — tokennya sama).
+    var kvLevel = renderKv(d.kv);
     if (!c.configured){
       badge.className = "badge warn"; txt.textContent = "Belum terhubung";
       showBanner("Secret CF_API_TOKEN belum ditempel di worker \u2014 data Cloudflare belum bisa dibaca.", true);
@@ -440,6 +555,12 @@
     if (c.error){
       badge.className = "badge bad"; txt.textContent = "Ada yang perlu dicek";
       showBanner("Cloudflare: " + c.error, true);
+    } else if (kvLevel === "bad"){
+      badge.className = "badge warn"; txt.textContent = "Ada yang perlu dicek";
+      showBanner(kvExhaustedBanner(d.kv), false);
+    } else if (kvLevel === "warn"){
+      badge.className = "badge warn"; txt.textContent = "Ada yang perlu dicek";
+      showBanner(kvNearBanner(d.kv), false);
     } else if (c.totalErrors){
       badge.className = "badge warn"; txt.textContent = "Ada yang perlu dicek";
       showBanner(null);
